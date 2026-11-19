@@ -14,7 +14,7 @@ const roles = {
   DOCTOR: { destination: '/', desktop: [['Inicio', '/'], ['Pacientes', '/pacientes'], ['Agenda', '/agenda'], ['Avisos', '/avisos'], ['Perfil', '/perfil']], mobile: [['Inicio', '/'], ['Pacientes', '/pacientes'], ['Agenda', '/agenda'], ['Avisos', '/avisos'], ['Perfil', '/perfil']] },
   ASSISTANT: { destination: '/agenda', desktop: [['Agenda', '/agenda'], ['Horarios', '/agenda/horarios'], ['Avisos', '/avisos'], ['Perfil', '/perfil']], mobile: [['Agenda', '/agenda'], ['Horarios', '/agenda/horarios'], ['Avisos', '/avisos'], ['Perfil', '/perfil']] },
   ADMIN: { destination: '/admin/inicio', desktop: [['Configuración inicial', '/admin/inicio'], ['Usuarios', '/admin/usuarios'], ['Clínica', '/admin/clinica'], ['Catálogos', '/admin/catalogos'], ['Auditoría', '/admin/auditoria']], mobile: [['Clínica', '/admin/clinica'], ['Catálogos', '/admin/catalogos']] },
-  PATIENT: { destination: '/', desktop: [['Inicio', '/'], ['Citas', '/citas'], ['Avisos', '/avisos'], ['Perfil', '/perfil']], mobile: [['Inicio', '/'], ['Citas', '/citas'], ['Avisos', '/avisos'], ['Perfil', '/perfil']] }
+  PATIENT: { destination: '/', desktop: [['Inicio', '/'], ['Citas', '/citas'], ['Avisos', '/avisos'], ['Perfil', '/perfil']], mobile: [['Inicio', '/'], ['Citas', '/citas'], ['Avisos', '/avisos']] }
 } as const
 
 async function expectLinks(page: Page, selector: string, items: readonly (readonly [string, string])[], collapsed = false) {
@@ -122,12 +122,16 @@ test.describe('board fidelity: public access and role-aware shell', () => {
           await expectLinks(page, 'nav[aria-label="Navegación principal"]', roles[role].mobile)
           for (const link of await tabs.getByRole('link').all()) {
             await expect(link.locator('.iconify')).toBeVisible()
-            await expect(link.locator('span')).toHaveClass(/sr-only/)
+            await expect(link.locator('span:last-child')).toHaveClass(/sr-only/)
             expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
           }
           if (role === 'ADMIN') {
-            await tabs.getByRole('button', { name: 'Más' }).click()
+            const more = tabs.getByRole('button', { name: 'Más' })
+            await expect(more).toHaveAttribute('aria-current', 'page')
+            await expect(more).toHaveClass(/text-primary/)
+            await more.click()
             await expect(page.getByRole('menuitem', { name: 'Usuarios' })).toBeVisible()
+            await expect(page.getByRole('menuitem', { name: 'Configuración inicial' })).toHaveAttribute('aria-current', 'page')
           }
           if (role === 'ADMIN') await expect(tabs.getByRole('link', { name: /Pacientes|Citas/ })).toHaveCount(0)
           await expect(page.locator('[data-slot="body"] nav[aria-label="Navegación principal"], [data-slot="body"] nav[aria-label="Administración"]')).toBeHidden()

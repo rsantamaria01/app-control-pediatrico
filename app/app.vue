@@ -88,7 +88,7 @@ const mobileMoreItems = computed(() => {
   return [
     ...adminLinks.filter(item => !mobileItems.value.some(mobile => mobile.to === item.to)),
     ...(isAdminPanel.value && clinicalLanding.value ? [{ label: 'Volver a la consulta', to: clinicalLanding.value }] : [])
-  ].map(item => ({ ...item, icon: item.label === 'Volver a la consulta' ? 'i-lucide-arrow-left' : item.label === 'Administración' ? 'i-lucide-settings' : icons[item.to] }))
+  ].map(item => ({ ...item, 'icon': item.label === 'Volver a la consulta' ? 'i-lucide-arrow-left' : item.label === 'Administración' ? 'i-lucide-settings' : icons[item.to], 'aria-current': route.path === item.to ? 'page' : undefined }))
 })
 const icons: Record<string, string> = { '/': 'i-lucide-house', '/pacientes': 'i-lucide-users-round', '/agenda': 'i-lucide-calendar-days', '/agenda/horarios': 'i-lucide-clock', '/avisos': 'i-lucide-bell', '/perfil': 'i-lucide-user-round', '/citas': 'i-lucide-calendar-days', '/admin/inicio': 'i-lucide-house', '/admin/usuarios': 'i-lucide-users-round', '/admin/clinica': 'i-lucide-settings', '/admin/catalogos': 'i-lucide-book-open', '/admin/auditoria': 'i-lucide-scroll-text' }
 const navItems = computed(() => visibleItems.value.map(item => ({ ...item, icon: icons[item.to], badge: item.to === '/avisos' && isStaff.value && staffUnread.value ? String(staffUnread.value) : undefined, active: route.path === item.to || (item.to !== '/' && route.path.startsWith(`${item.to}/`)) })))
@@ -617,9 +617,10 @@ useSeoMeta({
         <UButton
           icon="i-lucide-menu"
           aria-label="Más"
+          :aria-current="mobileMoreItems.some(item => item.to === route.path) ? 'page' : undefined"
           color="neutral"
           variant="ghost"
-          class="min-h-16 min-w-11 flex-col justify-center gap-0.5 text-[11px]"
+          class="min-h-16 min-w-11 flex-col justify-center gap-0.5 text-[11px] aria-[current=page]:font-semibold aria-[current=page]:text-primary"
         >
           <span class="sr-only sm:not-sr-only">Más</span>
         </UButton>

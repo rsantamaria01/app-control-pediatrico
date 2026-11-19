@@ -299,6 +299,9 @@ test.describe('verified guardian invitation and isolated portal', () => {
       await page.getByRole('button', { name: `Cambiar hijo: ${currentChild}` }).click()
       const childMenu = page.getByRole('menu')
       await expect(childMenu.getByRole('menuitem')).toHaveCount(2)
+      for (const item of await childMenu.getByRole('menuitem').all()) {
+        expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      }
       await expect(childMenu.getByRole('menuitem', { name: currentChild })).toHaveAttribute('aria-current', 'page')
       await childMenu.getByRole('menuitem', { name: otherChild }).click()
       await expect(page).toHaveURL(`/hijos/${siblingId}`)

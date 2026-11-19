@@ -41,7 +41,7 @@ const advice = computed(() => child.value?.visits.filter(visit => visit.parentAd
           >
             <UDropdownMenu
               v-if="children && children.length > 1"
-              :items="children.map(sibling => ({ 'label': sibling.name, 'to': `/hijos/${sibling.id}`, 'aria-current': sibling.id === id ? 'page' : undefined }))"
+              :items="children.map(sibling => ({ 'label': sibling.name, 'to': `/hijos/${sibling.id}`, 'aria-current': sibling.id === id ? 'page' : undefined, 'class': 'min-h-11' }))"
               :content="{ align: 'start' }"
             >
               <UButton

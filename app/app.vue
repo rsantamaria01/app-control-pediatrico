@@ -269,7 +269,7 @@ useSeoMeta({
         <UHeader
           :title="clinicName"
           :toggle="false"
-          class="hidden lg:flex"
+          class="top-(--emulation-h) hidden lg:flex"
         >
           <template #title>
             <span class="inline-flex items-center gap-2">
@@ -336,6 +336,7 @@ useSeoMeta({
       <UDashboardGroup
         v-else-if="navigation?.length"
         storage-key="clinical-dashboard"
+        class="top-(--emulation-h)"
         unit="px"
         :persistent="false"
       >

@@ -141,10 +141,11 @@ async function advance(item: DataRequest) {
         </UFormField>
         <UFormField label="Resultado">
           <USelect
-            v-model="filters.outcome"
+            :model-value="filters.outcome || 'ALL'"
             name="outcome"
             :items="[{ label: 'Todos', value: 'ALL' }, { label: 'Permitido', value: 'ALLOWED' }, { label: 'Denegado', value: 'DENIED' }]"
             class="w-full"
+            @update:model-value="filters.outcome = $event === 'ALL' ? '' : $event"
           />
         </UFormField>
         <UFormField label="Desde">

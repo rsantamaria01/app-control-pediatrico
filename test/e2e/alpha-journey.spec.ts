@@ -642,6 +642,7 @@ test('production image journeys from bootstrapped admin through two children and
     expect(auditPageResponse?.status()).toBe(200)
     await adminPage.waitForLoadState('networkidle')
     await expect(adminPage.getByRole('main').getByRole('heading', { name: 'Auditoría', exact: true })).toBeVisible()
+    await expect(adminPage.getByRole('combobox', { name: 'Resultado' })).toBeVisible()
     await adminPage.getByRole('textbox', { name: 'Acción' }).fill('REPORT_EXPORT')
     await adminPage.getByRole('combobox', { name: 'Resultado' }).click()
     await adminPage.getByRole('option', { name: 'Permitido' }).click()

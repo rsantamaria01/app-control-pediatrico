@@ -31,11 +31,6 @@
     },
     "nuxt": { "type": "remote", "url": "https://nuxt.com/mcp", "enabled": true },
     "nuxt-ui": { "type": "remote", "url": "https://ui.nuxt.com/mcp", "enabled": true },
-    "context7": { "type": "remote", "url": "https://mcp.context7.com/mcp", "enabled": true },
-    "playwright": {
-      "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp@latest", "--headless"],
-      "enabled": true
-    }
+    "context7": { "type": "remote", "url": "https://mcp.context7.com/mcp", "enabled": true }
   }
 }

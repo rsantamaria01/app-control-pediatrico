@@ -121,7 +121,7 @@ test.describe('board fidelity: public access and role-aware shell', () => {
           expect(await tabs.getByRole('link').count()).toBeLessThanOrEqual(5)
           await expectLinks(page, 'nav[aria-label="Navegación principal"]', roles[role].mobile)
           for (const link of await tabs.getByRole('link').all()) {
-            await expect(link.locator('svg')).toBeVisible()
+            await expect(link.locator('.iconify')).toBeVisible()
             await expect(link.locator('span')).toHaveClass(/sr-only/)
             expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
           }

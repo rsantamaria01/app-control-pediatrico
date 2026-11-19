@@ -35,7 +35,10 @@ const advice = computed(() => child.value?.visits.filter(visit => visit.parentAd
             aria-label="Volver al inicio"
             class="min-h-11 lg:hidden"
           />
-          <h1 class="min-w-0 text-xl font-bold tracking-tight sm:text-2xl">
+          <h1
+            :aria-label="child.name"
+            class="min-w-0 text-xl font-bold tracking-tight sm:text-2xl"
+          >
             <UDropdownMenu
               v-if="children && children.length > 1"
               :items="children.map(sibling => ({ 'label': sibling.name, 'to': `/hijos/${sibling.id}`, 'aria-current': sibling.id === id ? 'page' : undefined }))"

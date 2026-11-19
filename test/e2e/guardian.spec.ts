@@ -310,7 +310,7 @@ test.describe('verified guardian invitation and isolated portal', () => {
         for (const [name, href] of [['Crecimiento', `/hijos/${ownId}/crecimiento`], ['Vacunas', '#vacunas'], ['Consejos', '#indicaciones']]) {
           const link = sections.getByRole('link', { name })
           await expect(link).toHaveAttribute('href', href)
-          await expect(link.locator('svg')).toBeVisible()
+          await expect(link.locator('.iconify')).toBeVisible()
           await expect(link.locator('span')).toHaveClass(/sr-only/)
         }
       }

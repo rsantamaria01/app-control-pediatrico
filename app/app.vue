@@ -347,6 +347,7 @@ useSeoMeta({
           collapsible
           :resizable="false"
           class="hidden lg:flex"
+          style="min-height: 0"
           data-staff-sidebar
           :data-staff-sidebar-open="sidebarExpanded || undefined"
           :data-staff-sidebar-pinned="pinnedSidebar || undefined"
@@ -455,7 +456,10 @@ useSeoMeta({
             </UDropdownMenu>
           </template>
         </UDashboardSidebar>
-        <UDashboardPanel class="min-w-0 bg-muted">
+        <UDashboardPanel
+          class="min-w-0 bg-muted"
+          style="min-height: 0"
+        >
           <template #header>
             <UDashboardNavbar
               :title="pageTitle"

@@ -37,7 +37,9 @@ onUnmounted(() => {
     role="status"
     class="fixed inset-x-0 top-0 z-[90] flex min-h-12 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warning bg-warning/15 px-4 py-2 text-sm font-semibold text-highlighted backdrop-blur"
   >
-    <span>Emulando: {{ roles[state.active.role] }}<template v-if="state.active.name"> · {{ state.active.name }}</template></span>
+    <span>
+      Emulando: {{ roles[state.active.role] }}<template v-if="state.active.name"> · {{ state.active.name }}</template>
+    </span>
     <UButton
       color="warning"
       variant="outline"

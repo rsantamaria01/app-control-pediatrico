@@ -146,6 +146,10 @@ test.describe('verified guardian invitation and isolated portal', () => {
       await expect(page).toHaveURL('/')
       await expect(page.getByRole('heading', { name: /Hola, / })).toBeVisible()
       await expect(page.locator(`main a[href="/hijos/${childId}"]`)).toContainText(`${given} Mora`)
+      await page.goto(`/hijos/${childId}`)
+      await expect(page.getByRole('heading', { name: `${given} Mora` })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Cambiar hijo:/ })).toHaveCount(0)
+      await page.goto('/')
       await expect(page.getByText('Volver a consulta en febrero')).toBeVisible()
       await inspectVisual(page, 'pr15-parent-home', width, 'light')
       await page.emulateMedia({ colorScheme: 'dark' })
@@ -290,7 +294,26 @@ test.describe('verified guardian invitation and isolated portal', () => {
       await expect(page.getByText('Conversar en consulta')).toBeVisible()
       await expect(page.getByText('HIDDEN_ADVICE')).toHaveCount(0)
       await page.goto(`/hijos/${ownId}`)
-      await expect(page.getByRole('heading', { name: `Niña ${ownId.slice(0, 8)}` })).toBeVisible()
+      const currentChild = `Niña ${ownId.slice(0, 8)}`
+      const otherChild = `Hermano ${siblingId.slice(0, 8)}`
+      await page.getByRole('button', { name: `Cambiar hijo: ${currentChild}` }).click()
+      const childMenu = page.getByRole('menu')
+      await expect(childMenu.getByRole('menuitem')).toHaveCount(2)
+      await expect(childMenu.getByRole('menuitem', { name: currentChild })).toHaveAttribute('aria-current', 'page')
+      await childMenu.getByRole('menuitem', { name: otherChild }).click()
+      await expect(page).toHaveURL(`/hijos/${siblingId}`)
+      await expect(page.getByRole('heading', { name: otherChild })).toBeVisible()
+      await page.goto(`/hijos/${ownId}`)
+      await expect(page.getByRole('heading', { name: currentChild })).toBeVisible()
+      if (width < 640) {
+        const sections = page.getByRole('navigation', { name: 'Secciones' })
+        for (const [name, href] of [['Crecimiento', `/hijos/${ownId}/crecimiento`], ['Vacunas', '#vacunas'], ['Consejos', '#indicaciones']]) {
+          const link = sections.getByRole('link', { name })
+          await expect(link).toHaveAttribute('href', href)
+          await expect(link.locator('svg')).toBeVisible()
+          await expect(link.locator('span')).toHaveClass(/sr-only/)
+        }
+      }
       await expect(page.getByRole('heading', { name: 'Indicaciones de tu pediatra' })).toBeVisible()
       await expect(page.getByText('Conversar en consulta')).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Último control' }).locator('..')).toContainText('9,00 kg')

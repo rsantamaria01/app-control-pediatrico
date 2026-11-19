@@ -600,14 +600,14 @@ useSeoMeta({
         :key="item.to"
         :to="item.to"
         :aria-current="route.path === item.to ? 'page' : undefined"
-        class="flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-primary"
+        class="flex min-h-16 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-primary"
         active-class="text-primary font-semibold"
       >
         <UIcon
           :name="icons[item.to] || 'i-lucide-circle'"
-          class="size-5"
+          class="size-5 sm:hidden"
           aria-hidden="true"
-        />{{ item.label }}
+        /><span class="sr-only sm:not-sr-only">{{ item.label }}</span>
       </NuxtLink>
       <UDropdownMenu
         v-if="mobileMoreItems.length && mobileItems.length < 5"
@@ -615,12 +615,14 @@ useSeoMeta({
         :content="{ align: 'end', side: 'top' }"
       >
         <UButton
-          label="Más"
           icon="i-lucide-menu"
+          aria-label="Más"
           color="neutral"
           variant="ghost"
-          class="min-h-16 min-w-0 flex-col justify-center gap-0.5 text-[11px]"
-        />
+          class="min-h-16 min-w-11 flex-col justify-center gap-0.5 text-[11px]"
+        >
+          <span class="sr-only sm:not-sr-only">Más</span>
+        </UButton>
       </UDropdownMenu>
     </nav>
   </UApp>

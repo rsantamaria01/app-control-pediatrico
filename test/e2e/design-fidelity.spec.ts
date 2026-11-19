@@ -120,6 +120,15 @@ test.describe('board fidelity: public access and role-aware shell', () => {
           await expect(tabs.getByRole('link')).toHaveCount(roles[role].mobile.length)
           expect(await tabs.getByRole('link').count()).toBeLessThanOrEqual(5)
           await expectLinks(page, 'nav[aria-label="Navegación principal"]', roles[role].mobile)
+          for (const link of await tabs.getByRole('link').all()) {
+            await expect(link.locator('svg')).toBeVisible()
+            await expect(link.locator('span')).toHaveClass(/sr-only/)
+            expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+          }
+          if (role === 'ADMIN') {
+            await tabs.getByRole('button', { name: 'Más' }).click()
+            await expect(page.getByRole('menuitem', { name: 'Usuarios' })).toBeVisible()
+          }
           if (role === 'ADMIN') await expect(tabs.getByRole('link', { name: /Pacientes|Citas/ })).toHaveCount(0)
           await expect(page.locator('[data-slot="body"] nav[aria-label="Navegación principal"], [data-slot="body"] nav[aria-label="Administración"]')).toBeHidden()
         } else if (role === 'PATIENT') {

@@ -35,8 +35,25 @@ const advice = computed(() => child.value?.visits.filter(visit => visit.parentAd
             aria-label="Volver al inicio"
             class="min-h-11 lg:hidden"
           />
-          <h1 class="text-xl font-bold tracking-tight sm:text-2xl">
-            {{ child.name }}
+          <h1 class="min-w-0 text-xl font-bold tracking-tight sm:text-2xl">
+            <UDropdownMenu
+              v-if="children && children.length > 1"
+              :items="children.map(sibling => ({ 'label': sibling.name, 'to': `/hijos/${sibling.id}`, 'aria-current': sibling.id === id ? 'page' : undefined }))"
+              :content="{ align: 'start' }"
+            >
+              <UButton
+                color="neutral"
+                variant="ghost"
+                trailing-icon="i-lucide-chevron-down"
+                :aria-label="`Cambiar hijo: ${child.name}`"
+                class="min-h-11 min-w-0 max-w-full text-left text-xl font-bold tracking-tight whitespace-normal sm:text-2xl"
+              >
+                {{ child.name }}
+              </UButton>
+            </UDropdownMenu>
+            <template v-else>
+              {{ child.name }}
+            </template>
           </h1>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -59,35 +76,42 @@ const advice = computed(() => child.value?.visits.filter(visit => visit.parentAd
         </div>
       </div>
       <nav
-        v-if="children && children.length > 1"
-        aria-label="Hijos"
-        class="flex flex-wrap gap-1 rounded-xl bg-elevated p-1 sm:w-fit"
-      >
-        <NuxtLink
-          v-for="sibling in children"
-          :key="sibling.id"
-          :to="`/hijos/${sibling.id}`"
-          :aria-current="sibling.id === id ? 'page' : undefined"
-          class="flex min-h-11 items-center rounded-lg px-4 text-sm font-medium text-muted focus-visible:outline-2 focus-visible:outline-primary"
-          :class="sibling.id === id ? 'bg-default text-default shadow-sm' : 'hover:text-default'"
-        >{{ sibling.name }}</NuxtLink>
-      </nav>
-      <nav
         aria-label="Secciones"
         class="flex flex-wrap gap-1 rounded-xl bg-elevated p-1 lg:hidden"
       >
         <NuxtLink
           :to="`/hijos/${id}/crecimiento`"
-          class="flex min-h-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-        >Crecimiento</NuxtLink>
+          class="flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <UIcon
+            name="i-lucide-chart-no-axes-combined"
+            class="size-5 sm:hidden"
+            aria-hidden="true"
+          />
+          <span class="sr-only sm:not-sr-only">Crecimiento</span>
+        </NuxtLink>
         <a
           href="#vacunas"
-          class="flex min-h-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-        >Vacunas</a>
+          class="flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <UIcon
+            name="i-lucide-syringe"
+            class="size-5 sm:hidden"
+            aria-hidden="true"
+          />
+          <span class="sr-only sm:not-sr-only">Vacunas</span>
+        </a>
         <a
           href="#indicaciones"
-          class="flex min-h-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-        >Consejos</a>
+          class="flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <UIcon
+            name="i-lucide-message-circle"
+            class="size-5 sm:hidden"
+            aria-hidden="true"
+          />
+          <span class="sr-only sm:not-sr-only">Consejos</span>
+        </a>
       </nav>
       <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="space-y-5">

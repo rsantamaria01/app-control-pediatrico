@@ -285,6 +285,7 @@ The historical artboards are a visual baseline, **not** approval to restore supe
 
 ## Changelog
 
+- **Decidido por Raul 2026-11-23 — Datos de demostración:** usar nombres de personas inventadas pero naturales y apellidos coherentes entre hijos y representantes en toda la demo (fichas, agenda, reservas y navegación). La clínica mantiene indicación «Demo» y los textos clínicos ficticios siguen identificados como tales; no se alteran datos clínicos, correos `.invalid` ni permisos.
 - **Decidido por Raul 2026-11-19 — Ficha familiar y navegación móvil:** el título de la ficha es un selector de hijos vinculados cuando hay más de uno, sin fila de nombres separada; las secciones de la ficha y la barra inferior global usan iconos en teléfono con nombres accesibles y destino/estado conservados. Escritorio mantiene rótulos.
 - **Decidido por Raul 2026-11-17 — Emulación de roles:** §3 records the `Ver como…` user action, selectable roles/guardian account, persistent warning banner, server session and audit scope; disabled by default outside explicitly enabled preview.
 - **2026-11-17 — C10 familiar:** La ficha familiar y su API muestran solo el último control compartido; se retira «Controles anteriores». Los gráficos familiares permanecen en su ruta separada bajo sus reglas de acceso.

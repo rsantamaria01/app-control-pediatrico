@@ -7,6 +7,7 @@ import manifest from './who-2006-manifest.json' with { type: 'json' }
 import { account, appointment, bookingRequest, clinicSchedule, clinicSettings, complementaryVaccine, completedCheckup, guardianGrant, inAppNotice, individualCheckup, milestoneAssessment, notificationOutbox, patient, session, user, userRole, vaccineDose, visit, visitResult, visitText, whoDataset } from '../server/db/schema.ts'
 import { createVisit } from '../server/services/visits.ts'
 import { useDb } from '../server/utils/db.ts'
+import { bookingNames, childNames, clinicName, renameDemoDisplayNames, staffNames } from './demo-names.ts'
 import type { Actor } from '../shared/types/access.ts'
 
 if (process.env.DEMO_SEED_CONFIRM !== 'preview' || process.env.NODE_ENV === 'production' || process.env.NUXT_ENV === 'production') throw new Error('Demo seed requires DEMO_SEED_CONFIRM=preview and a non-production environment')
@@ -28,20 +29,20 @@ const legacy = [
   { id: 'c7701da1-d84e-4c50-a0e4-76b241321596', name: 'Paciente Demo B', birthDate: '2024-05-01', sex: 'MALE', createdBy: 'b77862a5-d555-446c-853f-ce2a18715721' }
 ]
 const children = [
-  { name: 'Nube de Papel Uno', birthDate: '2026-10-22', sex: 'FEMALE', weight: 3.7, length: 52, head: 35.5 },
-  { name: 'Cometa de Cartón Dos', birthDate: '2026-08-11', sex: 'MALE', weight: 6.1, length: 61, head: 40 },
-  { name: 'Luna de Fieltro Tres', birthDate: '2026-02-12', sex: 'FEMALE', weight: 8.6, length: 70, head: 44 },
-  { name: 'Robot de Papel Cuatro', birthDate: '2025-10-15', sex: 'MALE', weight: 10, length: 76, head: 46, gestationDays: 190, correctionUntilMonths: 36 },
-  { name: 'Estrella de Cartón Cinco', birthDate: '2025-05-10', sex: 'FEMALE', weight: 9.8, length: 79, head: 47 },
-  { name: 'Dragón de Tela Seis', birthDate: '2024-07-16', sex: 'MALE', weight: 13.2, length: 89, head: 49 },
-  { name: 'Mariposa de Papel Siete', birthDate: '2023-08-05', sex: 'FEMALE', weight: 13.5, length: 96, head: 49 },
-  { name: 'Planeta de Cartón Ocho', birthDate: '2022-06-18', sex: 'MALE', weight: 16, length: 105, head: 51 }
+  { name: childNames[0]!, birthDate: '2026-10-22', sex: 'FEMALE', weight: 3.7, length: 52, head: 35.5 },
+  { name: childNames[1]!, birthDate: '2026-08-11', sex: 'MALE', weight: 6.1, length: 61, head: 40 },
+  { name: childNames[2]!, birthDate: '2026-02-12', sex: 'FEMALE', weight: 8.6, length: 70, head: 44 },
+  { name: childNames[3]!, birthDate: '2025-10-15', sex: 'MALE', weight: 10, length: 76, head: 46, gestationDays: 190, correctionUntilMonths: 36 },
+  { name: childNames[4]!, birthDate: '2025-05-10', sex: 'FEMALE', weight: 9.8, length: 79, head: 47 },
+  { name: childNames[5]!, birthDate: '2024-07-16', sex: 'MALE', weight: 13.2, length: 89, head: 49 },
+  { name: childNames[6]!, birthDate: '2023-08-05', sex: 'FEMALE', weight: 13.5, length: 96, head: 49 },
+  { name: childNames[7]!, birthDate: '2022-06-18', sex: 'MALE', weight: 16, length: 105, head: 51 }
 ] as const
 const staff = [
-  { username: 'doctor', name: 'Doctora de Demostración', role: 'DOCTOR' },
-  { username: 'asistente', name: 'Asistente de Demostración', role: 'ASSISTANT' },
-  { username: 'familiar', name: 'Familia Ficticia Uno', role: 'PATIENT' },
-  { username: 'familiar2', name: 'Familia Ficticia Dos', role: 'PATIENT' }
+  { username: 'doctor', name: staffNames[0]!, role: 'DOCTOR' },
+  { username: 'asistente', name: staffNames[1]!, role: 'ASSISTANT' },
+  { username: 'familiar', name: staffNames[2]!, role: 'PATIENT' },
+  { username: 'familiar2', name: staffNames[3]!, role: 'PATIENT' }
 ] as const
 const pool = new Pool({ connectionString: target })
 const db = drizzle(pool)
@@ -58,13 +59,13 @@ async function checkIdentity() {
   for (const row of rows) {
     const index = childIds.indexOf(row.id)
     const expected = index >= 0 ? children[index] : legacy.find(entry => entry.id === row.id)
-    if (!expected || row.name !== expected.name || row.birthDate !== expected.birthDate || row.sex !== expected.sex || (index >= 0 ? row.createdBy !== doctor.id : row.createdBy !== legacy.find(entry => entry.id === row.id)?.createdBy)) throw new Error('Refusing demo seed: non-demo patient present or demo identity changed')
+    if (!expected || (index < 0 && row.name !== expected.name) || row.birthDate !== expected.birthDate || row.sex !== expected.sex || (index >= 0 ? row.createdBy !== doctor.id : row.createdBy !== legacy.find(entry => entry.id === row.id)?.createdBy)) throw new Error('Refusing demo seed: non-demo patient present or demo identity changed')
   }
   for (const [index, entry] of staff.entries()) {
     const [existing] = await db.select().from(user).where(eq(user.id, userIds[index]!))
     const [byName] = await db.select({ id: user.id }).from(user).where(eq(user.username, entry.username))
     const [byEmail] = await db.select({ id: user.id }).from(user).where(eq(user.email, `${entry.username}@example.invalid`))
-    if ((existing && (existing.name !== entry.name || existing.username !== entry.username || existing.email !== `${entry.username}@example.invalid`)) || (byName && byName.id !== userIds[index]) || (byEmail && byEmail.id !== userIds[index])) throw new Error('Demo user identity conflicts with existing account')
+    if ((existing && (existing.username !== entry.username || existing.email !== `${entry.username}@example.invalid`)) || (byName && byName.id !== userIds[index]) || (byEmail && byEmail.id !== userIds[index])) throw new Error('Demo user identity conflicts with existing account')
   }
   const legacyDoctor = await db.select().from(user).where(eq(user.id, legacy[0]!.createdBy))
   if (rows.some(row => legacy.some(entry => entry.id === row.id)) && (legacyDoctor[0]?.username !== 'doctor_demo' || legacyDoctor[0]?.email !== 'doctor.demo@example.invalid')) throw new Error('Legacy demo identity changed')
@@ -110,7 +111,7 @@ async function resetDemo() {
     await tx.delete(userRole).where(inArray(userRole.userId, userIds))
     await tx.delete(user).where(inArray(user.id, userIds))
     const [clinic] = await tx.select().from(clinicSettings).where(eq(clinicSettings.id, 'clinic'))
-    if (clinic?.updatedBy === doctor.id && clinic.name === 'Clínica de Demostración Ficticia') await tx.delete(clinicSettings).where(eq(clinicSettings.id, 'clinic'))
+    if (clinic?.updatedBy === doctor.id && clinic.name === clinicName) await tx.delete(clinicSettings).where(eq(clinicSettings.id, 'clinic'))
     const [schedule] = await tx.select().from(clinicSchedule).where(eq(clinicSchedule.id, 'demo'))
     if (schedule?.durationMinutes === 30) await tx.delete(clinicSchedule).where(eq(clinicSchedule.id, 'demo'))
   })
@@ -126,6 +127,7 @@ try {
     if (datasets.length !== manifest.files.length || datasets.some(row => !row.sealed || row.publisher !== 'WHO' || row.standard !== manifest.standard || row.version !== manifest.version || !manifest.files.some(file => file.indicator === row.indicator && file.sex === row.sex && file.sha256 === row.sha256 && file.url === row.sourceUrl))) throw new Error('Verified official WHO dataset required')
     const [referenceCount] = await pool.query('SELECT count(*)::int AS total FROM who_reference_row').then(result => result.rows)
     if (referenceCount?.total !== 17260) throw new Error('Complete verified WHO reference rows required')
+    await renameDemoDisplayNames(pool, childIds, userIds, Array.from({ length: 10 }, (_, i) => id('appointment', i)), Array.from({ length: 3 }, (_, i) => id('booking', i)))
     let createdAccounts = 0
     for (const [index, entry] of staff.entries()) {
       const [existing] = await db.select().from(user).where(eq(user.id, userIds[index]!))
@@ -165,7 +167,7 @@ try {
         if (result.results.length !== 5 || result.results.some(item => item.status === 'available' && item.reference.version !== manifest.version)) throw new Error(`Verified WHO results incomplete for fictional child ${index + 1}, visit ${j + 1}`)
       }
       const guardian = index < 4 ? 2 : 3
-      await db.insert(guardianGrant).values({ patientId: childIds[index]!, guardianId: userIds[guardian]!, contactEmail: `${staff[guardian]!.username}@example.invalid`, relationship: 'Representante ficticio', proof: 'Vínculo ficticio para demostración', verifiedBy: doctor.id, status: index === 1 ? 'PENDING' : index === 2 ? 'UNINVITED' : 'ACTIVE' }).onConflictDoNothing()
+      await db.insert(guardianGrant).values({ patientId: childIds[index]!, guardianId: userIds[guardian]!, contactEmail: `${staff[guardian]!.username}@example.invalid`, relationship: 'Madre', proof: 'Vínculo ficticio para demostración', verifiedBy: doctor.id, status: index === 1 ? 'PENDING' : index === 2 ? 'UNINVITED' : 'ACTIVE' }).onConflictDoNothing()
       await db.insert(individualCheckup).values({ id: id('checkup', index), patientId: childIds[index]!, date: localDate(index % 2 ? 12 : -12), reason: 'Control ficticio individual, pendiente de revisión médica', authorId: doctor.id }).onConflictDoNothing()
       if (index === 1) await db.insert(completedCheckup).values({ id: id('completed', index), patientId: childIds[index]!, individualId: id('checkup', index), completedAt: localDate(-3), authorId: doctor.id }).onConflictDoNothing()
       await db.insert(milestoneAssessment).values({ id: id('milestone', index), patientId: childIds[index]!, label: 'Observación ficticia de desarrollo', domain: 'Demostración', outcome: index % 3 ? 'ACHIEVED' : 'NOT_ASSESSED', authorId: doctor.id }).onConflictDoNothing()
@@ -174,9 +176,9 @@ try {
     }
     for (let i = 0; i < 10; i++) {
       const startsAt = new Date(`${localDate(i < 4 ? 0 : i - 3)}T${String(14 + i % 4).padStart(2, '0')}:00:00.000Z`)
-      await db.insert(appointment).values({ id: id('appointment', i), patientId: childIds[i % 8]!, name: children[i % 8]!.name, contact: 'Contacto ficticio', reason: 'Consulta de demostración', startsAt, endsAt: new Date(startsAt.getTime() + 30 * 60000), status: (['CONFIRMED', 'PENDING', 'ATTENDED', 'CANCELLED'] as const)[i % 4]!, createdBy: doctor.id }).onConflictDoNothing()
+      await db.insert(appointment).values({ id: id('appointment', i), patientId: childIds[i % 8]!, name: children[i % 8]!.name, contact: i % 8 < 4 ? 'familiar@example.invalid' : 'familiar2@example.invalid', reason: 'Consulta de demostración', startsAt, endsAt: new Date(startsAt.getTime() + 30 * 60000), status: (['CONFIRMED', 'PENDING', 'ATTENDED', 'CANCELLED'] as const)[i % 4]!, createdBy: doctor.id }).onConflictDoNothing()
     }
-    for (let i = 0; i < 3; i++) await db.insert(bookingRequest).values({ id: id('booking', i), source: 'PUBLIC', childName: `Solicitud Ficticia ${i + 1}`, guardianName: 'Contacto Ficticio', email: `solicitud${i + 1}@example.invalid`, startsAt: new Date(date(i + 3, 16)), status: 'PENDING', consentVersion: 'demo-only' }).onConflictDoNothing()
+    for (let i = 0; i < 3; i++) await db.insert(bookingRequest).values({ id: id('booking', i), source: 'PUBLIC', childName: bookingNames[i]!.child, guardianName: bookingNames[i]!.guardian, email: `solicitud${i + 1}@example.invalid`, startsAt: new Date(date(i + 3, 16)), status: 'PENDING', consentVersion: 'demo-only' }).onConflictDoNothing()
     for (const i of [0, 2]) {
       const outboxId = id('outbox', i)
       await db.insert(notificationOutbox).values({ id: outboxId, eventKind: 'CHECKUP_DUE', subjectId: id('checkup', i), channel: 'IN_APP', recipientKey: userIds[2]!, recipientUserId: userIds[2]!, state: 'SENT', attempts: 1, deliveredAt: new Date() }).onConflictDoNothing()
@@ -185,7 +187,7 @@ try {
       await db.insert(inAppNotice).values({ id: id('notice', i), outboxId: ob.id, userId: userIds[2]!, eventKind: 'CHECKUP_DUE', subjectId: id('checkup', i) }).onConflictDoNothing()
     }
     await db.insert(clinicSchedule).values({ id: 'demo', durationMinutes: 30 }).onConflictDoNothing()
-    await db.insert(clinicSettings).values({ id: 'clinic', name: 'Clínica de Demostración Ficticia', contactEmail: 'clinica.demo@example.invalid', primary: 'brand', updatedBy: doctor.id }).onConflictDoNothing()
+    await db.insert(clinicSettings).values({ id: 'clinic', name: clinicName, contactEmail: 'clinica.demo@example.invalid', primary: 'brand', updatedBy: doctor.id }).onConflictDoNothing()
     if (!createdAccounts) process.stdout.write('Demo accounts already exist; passwords were not changed or reprinted.\n')
     process.stdout.write('Fictional preview data seeded; WHO results computed from verified references.\n')
   }

@@ -7,7 +7,7 @@ import manifest from './who-2006-manifest.json' with { type: 'json' }
 import { account, appointment, bookingRequest, clinicSchedule, clinicSettings, complementaryVaccine, completedCheckup, guardianGrant, inAppNotice, individualCheckup, milestoneAssessment, notificationOutbox, patient, session, user, userRole, vaccineDose, visit, visitResult, visitText, whoDataset } from '../server/db/schema.ts'
 import { createVisit } from '../server/services/visits.ts'
 import { useDb } from '../server/utils/db.ts'
-import { bookingNames, childNames, clinicName, renameDemoDisplayNames, staffNames } from './demo-names.ts'
+import { bookingNames, childNames, clinicName, legacyNames, oldChildNames, oldStaffNames, renameDemoDisplayNames, staffNames, validDemoIdentity } from './demo-names.ts'
 import type { Actor } from '../shared/types/access.ts'
 
 if (process.env.DEMO_SEED_CONFIRM !== 'preview' || process.env.NODE_ENV === 'production' || process.env.NUXT_ENV === 'production') throw new Error('Demo seed requires DEMO_SEED_CONFIRM=preview and a non-production environment')
@@ -25,8 +25,8 @@ const id = (kind: string, index: number) => {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 const legacy = [
-  { id: 'f32790f7-1312-4118-9ba2-2ba0d89168be', name: 'Paciente Demo A', birthDate: '2024-01-01', sex: 'FEMALE', createdBy: 'b77862a5-d555-446c-853f-ce2a18715721' },
-  { id: 'c7701da1-d84e-4c50-a0e4-76b241321596', name: 'Paciente Demo B', birthDate: '2024-05-01', sex: 'MALE', createdBy: 'b77862a5-d555-446c-853f-ce2a18715721' }
+  { id: 'f32790f7-1312-4118-9ba2-2ba0d89168be', name: legacyNames.patients[0]!, birthDate: '2024-01-01', sex: 'FEMALE', createdBy: 'b77862a5-d555-446c-853f-ce2a18715721' },
+  { id: 'c7701da1-d84e-4c50-a0e4-76b241321596', name: legacyNames.patients[1]!, birthDate: '2024-05-01', sex: 'MALE', createdBy: 'b77862a5-d555-446c-853f-ce2a18715721' }
 ]
 const children = [
   { name: childNames[0]!, birthDate: '2026-10-22', sex: 'FEMALE', weight: 3.7, length: 52, head: 35.5 },
@@ -58,17 +58,18 @@ async function checkIdentity() {
   const rows = await db.select().from(patient)
   for (const row of rows) {
     const index = childIds.indexOf(row.id)
-    const expected = index >= 0 ? children[index] : legacy.find(entry => entry.id === row.id)
-    if (!expected || (index < 0 && row.name !== expected.name) || row.birthDate !== expected.birthDate || row.sex !== expected.sex || (index >= 0 ? row.createdBy !== doctor.id : row.createdBy !== legacy.find(entry => entry.id === row.id)?.createdBy)) throw new Error('Refusing demo seed: non-demo patient present or demo identity changed')
+    const legacyIndex = legacy.findIndex(entry => entry.id === row.id)
+    const expected = index >= 0 ? children[index] : legacy[legacyIndex]
+    if (!expected || (index < 0 ? !validDemoIdentity(row.name, `Paciente Demo ${legacyIndex ? 'B' : 'A'}`, expected.name) : !validDemoIdentity(row.name, oldChildNames[index]!, expected.name)) || row.birthDate !== expected.birthDate || row.sex !== expected.sex || (index >= 0 ? row.createdBy !== doctor.id : row.createdBy !== legacy.find(entry => entry.id === row.id)?.createdBy)) throw new Error('Refusing demo seed: non-demo patient present or demo identity changed')
   }
   for (const [index, entry] of staff.entries()) {
     const [existing] = await db.select().from(user).where(eq(user.id, userIds[index]!))
     const [byName] = await db.select({ id: user.id }).from(user).where(eq(user.username, entry.username))
     const [byEmail] = await db.select({ id: user.id }).from(user).where(eq(user.email, `${entry.username}@example.invalid`))
-    if ((existing && (existing.username !== entry.username || existing.email !== `${entry.username}@example.invalid`)) || (byName && byName.id !== userIds[index]) || (byEmail && byEmail.id !== userIds[index])) throw new Error('Demo user identity conflicts with existing account')
+    if ((existing && (!validDemoIdentity(existing.name, oldStaffNames[index]!, entry.name) || existing.username !== entry.username || existing.email !== `${entry.username}@example.invalid`)) || (byName && byName.id !== userIds[index]) || (byEmail && byEmail.id !== userIds[index])) throw new Error('Demo user identity conflicts with existing account')
   }
   const legacyDoctor = await db.select().from(user).where(eq(user.id, legacy[0]!.createdBy))
-  if (rows.some(row => legacy.some(entry => entry.id === row.id)) && (legacyDoctor[0]?.username !== 'doctor_demo' || legacyDoctor[0]?.email !== 'doctor.demo@example.invalid')) throw new Error('Legacy demo identity changed')
+  if (rows.some(row => legacy.some(entry => entry.id === row.id)) && (legacyDoctor[0]?.username !== 'doctor_demo' || legacyDoctor[0]?.email !== 'doctor.demo@example.invalid' || !validDemoIdentity(legacyDoctor[0]?.name ?? '', 'Doctor Demo', legacyNames.doctor))) throw new Error('Legacy demo identity changed')
 }
 
 async function resetDemo() {
@@ -167,7 +168,7 @@ try {
         if (result.results.length !== 5 || result.results.some(item => item.status === 'available' && item.reference.version !== manifest.version)) throw new Error(`Verified WHO results incomplete for fictional child ${index + 1}, visit ${j + 1}`)
       }
       const guardian = index < 4 ? 2 : 3
-      await db.insert(guardianGrant).values({ patientId: childIds[index]!, guardianId: userIds[guardian]!, contactEmail: `${staff[guardian]!.username}@example.invalid`, relationship: 'Madre', proof: 'Vínculo ficticio para demostración', verifiedBy: doctor.id, status: index === 1 ? 'PENDING' : index === 2 ? 'UNINVITED' : 'ACTIVE' }).onConflictDoNothing()
+      await db.insert(guardianGrant).values({ patientId: childIds[index]!, guardianId: userIds[guardian]!, contactEmail: `${staff[guardian]!.username}@example.invalid`, relationship: 'Representante ficticio', proof: 'Vínculo ficticio para demostración', verifiedBy: doctor.id, status: index === 1 ? 'PENDING' : index === 2 ? 'UNINVITED' : 'ACTIVE' }).onConflictDoNothing()
       await db.insert(individualCheckup).values({ id: id('checkup', index), patientId: childIds[index]!, date: localDate(index % 2 ? 12 : -12), reason: 'Control ficticio individual, pendiente de revisión médica', authorId: doctor.id }).onConflictDoNothing()
       if (index === 1) await db.insert(completedCheckup).values({ id: id('completed', index), patientId: childIds[index]!, individualId: id('checkup', index), completedAt: localDate(-3), authorId: doctor.id }).onConflictDoNothing()
       await db.insert(milestoneAssessment).values({ id: id('milestone', index), patientId: childIds[index]!, label: 'Observación ficticia de desarrollo', domain: 'Demostración', outcome: index % 3 ? 'ACHIEVED' : 'NOT_ASSESSED', authorId: doctor.id }).onConflictDoNothing()

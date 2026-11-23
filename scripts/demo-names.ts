@@ -11,12 +11,14 @@ export const bookingNames = [
   { child: 'Sara Viteri', guardian: 'Gabriela Viteri' }
 ]
 export const clinicName = 'Clínica Infantil del Río · Demo'
+export const legacyNames = { patients: ['Isabella Torres', 'Gabriel Torres'], doctor: 'Carolina Torres', booking: { child: 'Julián Andrade', guardian: 'Elena Andrade' } }
+export const validDemoIdentity = (name: string, original: string, renamed: string) => name === original || name === renamed
 
-const oldChildNames = [
+export const oldChildNames = [
   'Nube de Papel Uno', 'Cometa de Cartón Dos', 'Luna de Fieltro Tres', 'Robot de Papel Cuatro',
   'Estrella de Cartón Cinco', 'Dragón de Tela Seis', 'Mariposa de Papel Siete', 'Planeta de Cartón Ocho'
 ]
-const oldStaffNames = ['Doctora de Demostración', 'Asistente de Demostración', 'Familia Ficticia Uno', 'Familia Ficticia Dos']
+export const oldStaffNames = ['Doctora de Demostración', 'Asistente de Demostración', 'Familia Ficticia Uno', 'Familia Ficticia Dos']
 
 export async function renameDemoDisplayNames(pool: Pool, childIds: string[], userIds: string[], appointmentIds: string[], bookingIds: string[]) {
   const client = await pool.connect()
@@ -40,20 +42,16 @@ export async function renameDemoDisplayNames(pool: Pool, childIds: string[], use
       const childIndex = index % childIds.length
       await update('appointment', id, { name: [oldChildNames[childIndex]!, childNames[childIndex]!], contact: ['Contacto ficticio', childIndex < 4 ? 'familiar@example.invalid' : 'familiar2@example.invalid'] }, { patient_id: childIds[childIndex]! })
     }
-    for (const [index, id] of childIds.entries()) {
-      const guardianId = userIds[index < 4 ? 2 : 3]!
-      const row = await client.query<{ relationship: string }>('SELECT relationship FROM guardian_grant WHERE patient_id = $1 AND guardian_id = $2 FOR UPDATE', [id, guardianId])
-      if (row.rows.length) {
-        const relationship = row.rows[0]!.relationship
-        if (relationship !== 'Representante ficticio' && relationship !== 'Madre') throw new Error(`Modified demo grant; refusing to rename ${id}`)
-        if (relationship !== 'Madre') await client.query('UPDATE guardian_grant SET relationship = $1 WHERE patient_id = $2 AND guardian_id = $3', ['Madre', id, guardianId])
-      }
-    }
     for (const [index, id] of bookingIds.entries()) await update('booking_request', id, {
       child_name: [`Solicitud Ficticia ${index + 1}`, bookingNames[index]!.child],
       guardian_name: ['Contacto Ficticio', bookingNames[index]!.guardian]
     }, { email: `solicitud${index + 1}@example.invalid` })
-    await update('clinic_settings', 'clinic', { name: ['Clínica de Demostración Ficticia', clinicName] }, { updated_by: userIds[0]! })
+    for (const [index, id] of ['f32790f7-1312-4118-9ba2-2ba0d89168be', 'c7701da1-d84e-4c50-a0e4-76b241321596'].entries()) await update('patient', id, { name: [`Paciente Demo ${index ? 'B' : 'A'}`, legacyNames.patients[index]!] })
+    await update('"user"', 'b77862a5-d555-446c-853f-ce2a18715721', { name: ['Doctor Demo', legacyNames.doctor] })
+    await update('appointment', '51e742c6-ad73-4d12-96e0-c78920802410', { name: ['Paciente Demo A', legacyNames.patients[0]!] }, { patient_id: 'f32790f7-1312-4118-9ba2-2ba0d89168be' })
+    await update('booking_request', '81e742c6-ad73-4d12-96e0-c78920802410', { child_name: ['Paciente Demo C', legacyNames.booking.child], guardian_name: ['Representante Demo', legacyNames.booking.guardian] }, { email: 'representante.demo@example.invalid' })
+    const clinic = await client.query<{ updated_by: string }>('SELECT updated_by FROM clinic_settings WHERE id = $1', ['clinic'])
+    if (clinic.rows[0]?.updated_by === userIds[0]) await update('clinic_settings', 'clinic', { name: ['Clínica de Demostración Ficticia', clinicName] }, { updated_by: userIds[0]! })
     await client.query('COMMIT')
   } catch (error) {
     await client.query('ROLLBACK')

@@ -7,6 +7,7 @@ import manifest from './who-2006-manifest.json' with { type: 'json' }
 import { account, appointment, bookingRequest, patient, user, userRole, visit, whoDataset } from '../server/db/schema.ts'
 import { instant, localDate } from '../server/services/availability.ts'
 import { createVisit } from '../server/services/visits.ts'
+import { legacyNames, validDemoIdentity } from './demo-names.ts'
 import { useDb } from '../server/utils/db.ts'
 import type { Actor } from '../shared/types/access.ts'
 import type { MeasurementInput } from '../shared/types/measurement.ts'
@@ -24,7 +25,7 @@ const doctorId = 'b77862a5-d555-446c-853f-ce2a18715721'
 const doctor: Actor = { id: doctorId, roles: ['DOCTOR'] }
 const fixtures: { id: string, name: string, birthDate: string, sex: 'MALE' | 'FEMALE', visits: Omit<MeasurementInput, 'requestId'>[] }[] = [
   {
-    id: 'f32790f7-1312-4118-9ba2-2ba0d89168be', name: 'Paciente Demo A', birthDate: '2024-01-01', sex: 'FEMALE',
+    id: 'f32790f7-1312-4118-9ba2-2ba0d89168be', name: legacyNames.patients[0]!, birthDate: '2024-01-01', sex: 'FEMALE',
     visits: [
       { measuredAt: '2024-07-01T15:00:00.000Z', weightKg: 7.2, lengthHeightCm: 65, position: 'RECUMBENT', headCircumferenceCm: 42, shareWithFamily: true },
       { measuredAt: '2025-01-01T15:00:00.000Z', weightKg: 9, lengthHeightCm: 75, position: 'RECUMBENT', headCircumferenceCm: 45, shareWithFamily: true },
@@ -32,7 +33,7 @@ const fixtures: { id: string, name: string, birthDate: string, sex: 'MALE' | 'FE
     ]
   },
   {
-    id: 'c7701da1-d84e-4c50-a0e4-76b241321596', name: 'Paciente Demo B', birthDate: '2024-05-01', sex: 'MALE',
+    id: 'c7701da1-d84e-4c50-a0e4-76b241321596', name: legacyNames.patients[1]!, birthDate: '2024-05-01', sex: 'MALE',
     visits: [
       { measuredAt: '2025-05-01T15:00:00.000Z', weightKg: 9.7, lengthHeightCm: 76, position: 'RECUMBENT', headCircumferenceCm: 46, shareWithFamily: true },
       { measuredAt: '2026-05-01T15:00:00.000Z', weightKg: 12.5, lengthHeightCm: 87, position: 'STANDING', headCircumferenceCm: 49, shareWithFamily: true }
@@ -76,9 +77,9 @@ try {
   const [emailOwner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email))
   const [usernameOwner] = await db.select({ id: user.id }).from(user).where(eq(user.username, username))
   if ((emailOwner?.id !== undefined && emailOwner.id !== doctorId) || (usernameOwner?.id !== undefined && usernameOwner.id !== doctorId)
-    || (existingDoctor && (existingDoctor.email !== email || existingDoctor.username !== username || existingDoctor.name !== 'Doctor Demo'))) throw new Error('Demo doctor identity conflicts with existing data')
+    || (existingDoctor && (existingDoctor.email !== email || existingDoctor.username !== username || !validDemoIdentity(existingDoctor.name, 'Doctor Demo', legacyNames.doctor)))) throw new Error('Demo doctor identity conflicts with existing data')
   await db.transaction(async (tx) => {
-    if (!existingDoctor) await tx.insert(user).values({ id: doctorId, name: 'Doctor Demo', email, username, displayUsername: username, emailVerified: true })
+    if (!existingDoctor) await tx.insert(user).values({ id: doctorId, name: legacyNames.doctor, email, username, displayUsername: username, emailVerified: true })
     await tx.insert(userRole).values({ userId: doctorId, role: 'DOCTOR' }).onConflictDoNothing()
     const credentials = await tx.select().from(account).where(and(eq(account.userId, doctorId), eq(account.providerId, 'credential')))
     if (credentials.length > 1 || (credentials[0] && (credentials[0].accountId !== doctorId || !credentials[0].password))) throw new Error('Demo doctor credential conflicts with existing data')
@@ -90,13 +91,13 @@ try {
       endsAt: instant(demoDay, '09:30'), status: 'CONFIRMED', createdBy: doctorId
     }).onConflictDoNothing()
     await tx.insert(bookingRequest).values({
-      id: '81e742c6-ad73-4d12-96e0-c78920802410', source: 'PUBLIC', childName: 'Paciente Demo C',
-      guardianName: 'Representante Demo', email: 'representante.demo@example.invalid',
+      id: '81e742c6-ad73-4d12-96e0-c78920802410', source: 'PUBLIC', childName: legacyNames.booking.child,
+      guardianName: legacyNames.booking.guardian, email: 'representante.demo@example.invalid',
       startsAt: instant(demoDay, '10:00'), consentVersion: 'demo', status: 'PENDING'
     }).onConflictDoNothing()
     for (const fixture of fixtures) {
       const [existing] = await tx.select().from(patient).where(eq(patient.id, fixture.id))
-      if (existing && (existing.name !== fixture.name || existing.birthDate !== fixture.birthDate || existing.sex !== fixture.sex || existing.createdBy !== doctorId)) throw new Error('Demo patient identity conflicts with existing data')
+      if (existing && (!validDemoIdentity(existing.name, fixture.id === fixtures[0]!.id ? 'Paciente Demo A' : 'Paciente Demo B', fixture.name) || existing.birthDate !== fixture.birthDate || existing.sex !== fixture.sex || existing.createdBy !== doctorId)) throw new Error('Demo patient identity conflicts with existing data')
       if (!existing) await tx.insert(patient).values({ id: fixture.id, name: fixture.name, birthDate: fixture.birthDate, sex: fixture.sex, createdBy: doctorId })
     }
   })

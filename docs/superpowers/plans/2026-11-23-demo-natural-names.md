@@ -20,7 +20,7 @@
 - Repeated seed: no further mutations or passwords printed.
 - Appointments and requests: display names agree with patient and guardian names, even on existing preview.
 - A guest-visible clinic remains explicitly demo; no changes to its settings beyond name.
-- Existing booking/appointment with same deterministic ID but edited payload: reject instead of clobbering.
+- Existing booking/appointment with same deterministic ID but edited payload: reject instead of clobbering. `--reset` rejects edited seeded identities. Legacy preview placeholders are included only when their known IDs are present; relationships remain untouched.
 
 ---
 
@@ -30,7 +30,7 @@
 
 **Interfaces:** Consume existing deterministic `id`, `children`, `staff`, and current `checkIdentity`; expose no new API.
 
-- [ ] Write a failing focused integration check on a disposable `pediatrico_design_[12 hex]_test`: existing old names and linked appointment/request/grant rows are upgraded, unrelated rows aren't touched, second run idempotent; edited seeded identities reject.
+- [ ] Write a failing focused integration check on a disposable `pediatrico_design_[12 hex]_test`: existing old names and linked appointment/request rows are upgraded while relationships remain unchanged, unrelated rows aren't touched, second run idempotent; edited seeded identities reject.
 - [ ] Run RED with max 2 threads; confirm failure due to old labels.
 - [ ] Replace seeded display names with natural invented family groups; add guarded transactional upgrade of old names in `patient`, `user`, `appointment.name/contact`, `booking_request.childName/guardianName`, and `clinicSettings.name`. Keep stable IDs, status and all medical text unchanged. Align `checkIdentity` and reset-clinic guard with both old/new names.
 - [ ] Run focused test GREEN, verify relationship and visible-name consistency; commit locally with spec/plan/docs.

@@ -2,7 +2,7 @@
   "scripts": {
     "web": {
       "type": "service",
-      "command": "bash -c 'set -a; . /root/.config/app-monitoreo-pediatrico/host-dev.env; . /root/.config/app-monitoreo-pediatrico/ui-dev.env; set +a; exec pnpm dev'",
+      "command": "bash -c 'set -a; . /root/.config/app-monitoreo-pediatrico/host-dev.env; . /root/.config/app-monitoreo-pediatrico/ui-dev.env; set +a; if [ \"${DEV_PASEO_PROXY:-}\" = 1 ]; then unset NUXT_PUBLIC_SITE_URL; fi; exec pnpm dev'",
       "port": 3400
     }
   }

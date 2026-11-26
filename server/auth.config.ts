@@ -19,7 +19,10 @@ export function loginClientAddress(peer: string | undefined, forwarded: string |
 
 export default defineServerAuth({
   database: drizzleAdapter(useDb(), { provider: 'pg', schema }),
-  trustedOrigins: process.env.NUXT_PUBLIC_SITE_URL ? [process.env.NUXT_PUBLIC_SITE_URL] : [],
+  trustedOrigins: [
+    ...process.env.NUXT_PUBLIC_SITE_URL ? [process.env.NUXT_PUBLIC_SITE_URL] : [],
+    ...process.env.NODE_ENV === 'development' && process.env.DEV_PASEO_PROXY === '1' ? ['https://*.agents-paseo.internal.rsantamaria.xyz'] : []
+  ],
   session: { expiresIn: 30 * 24 * 60 * 60, disableSessionRefresh: true },
   emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10, revokeSessionsOnPasswordReset: true },
   rateLimit: { enabled: false },

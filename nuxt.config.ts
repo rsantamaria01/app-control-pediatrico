@@ -6,6 +6,15 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt'
   ],
 
+  $development: {
+    vite: {
+      server: {
+        allowedHosts: ['.agents-paseo.internal.rsantamaria.xyz']
+        // Vite defaults HMR to the page's origin: wss:443 via TLS, ws:3400 locally.
+      }
+    }
+  },
+
   devtools: {
     enabled: true
   },

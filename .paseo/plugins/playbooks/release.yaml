@@ -1,0 +1,50 @@
+title: Release
+isolation: { mode: worktree, base: main }
+inputs:
+  version: { type: string, required: true, description: Semantic version without v prefix }
+  request: { type: string, default: Prepare a release }
+outputs:
+  pr_url: { type: string }
+steps:
+  - id: prepare
+    role:
+      name: builder
+      prompt: "Prepare release/v{{ inputs.version }}: update version and changelog, check the version is new and correct, and commit locally. Never push."
+    inputs: [version]
+    outcomes: [success, blocked, failure]
+    on: { blocked: fail }
+  - id: checks
+    needs: [prepare]
+    script: { run: checks.sh }
+    inputs: { target_branch: main }
+    on: { failure: { goto: prepare, max_loops: 3 } }
+  - id: review
+    needs: [checks]
+    role: { name: reviewer, prompt: "Review release version {{ inputs.version }} and changelog against main." }
+    inputs: [version]
+    outputs: { findings: { type: string } }
+    outcomes: [success, problems, failure]
+    on: { problems: { goto: prepare, max_loops: 3 } }
+  - id: open_pr
+    needs: [review]
+    script: { run: open-pr.sh }
+    inputs: { target_branch: main, release_version: "{{ playbook.inputs.version }}" }
+    outputs: { pr_url: { type: string } }
+  - id: ci
+    needs: [open_pr]
+    script: { run: wait-ci.sh, poll: 30s }
+    inputs: [pr_url]
+    outputs: { head_sha: { type: string } }
+    timeout: 2h
+  - id: release_gate
+    needs: [ci]
+    gate:
+      question: "Raul: release v{{ playbook.inputs.version }} by merging {{ steps.open_pr.outputs.pr_url }} into main after all CI jobs pass?"
+      choices:
+        approved: { label: Release, comment: required }
+        rejected: { label: Hold, comment: required }
+    on: { rejected: end }
+  - id: merge
+    needs: [release_gate]
+    script: { run: merge-pr.sh }
+    inputs: [pr_url, head_sha]

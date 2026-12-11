@@ -1,0 +1,18 @@
+title: Bugfix
+inputs:
+  request: { type: string, required: true }
+outputs:
+  pr_url: { type: string, value: "{{ steps.change.outputs.pr_url }}" }
+  preview_url: { type: string, value: "{{ steps.change.outputs.preview_url }}" }
+steps:
+  - id: reproduce
+    role:
+      name: builder
+      prompt: "First reproduce {{ inputs.request }} with a failing regression test. Run it and verify it fails for the expected reason. Commit that test only; do not fix the bug yet."
+    inputs: [request]
+    outcomes: [success, blocked, failure]
+    on: { blocked: fail }
+  - id: change
+    needs: [reproduce]
+    playbook: { name: change }
+    inputs: { request: ~, branch_prefix: bugfix }

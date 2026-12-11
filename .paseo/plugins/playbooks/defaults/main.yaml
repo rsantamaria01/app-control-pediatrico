@@ -1,0 +1,6 @@
+agent: { provider: opencode, model: models-high }
+manager: { mode: default }
+permissions: { on_request: escalate }
+isolation: { mode: worktree, base: feat/alpha }
+workspace: { archive: on_end, keep_failed: true }
+timeout: 2h

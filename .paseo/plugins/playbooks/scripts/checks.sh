@@ -4,7 +4,7 @@ set -euo pipefail
 failure() { printf '{"summary":%s}\n' "$(jq -Rn --arg message "$1" '$message')"; exit 1; }
 run() { "$@" || failure "Failed: $*"; }
 wait_heavy() {
-  while pgrep -fa 'nuxt build|playwright|vitest' | grep -vE "^($$|$PPID) " | grep -q .; do
+  while pgrep -fa 'nuxt build|playwright|vitest' | grep -vE "playwright-mcp|@playwright/mcp|^($$|$PPID) " | grep -q .; do
     sleep 10
   done
 }
@@ -26,9 +26,14 @@ run pnpm typecheck
 wait_heavy
 run pnpm exec vitest run --maxWorkers=2
 # Docker/Compose production-ops tests belong to GitHub CI; local integration tests share the host dev services.
-mapfile -t integration < <(find test/integration -name '*.test.ts' ! -name 'production-ops.test.ts' | sort)
+# DB-constrained suites require dedicated disposable databases and run in GitHub CI.
+# Run the integration files changed by this PR only when their dedicated environment is supplied.
+mapfile -t integration < <(printf '%s\n' "$changed" | grep '^test/integration/.*\.test\.ts$' | grep -v 'production-ops.test.ts' || true)
+if (( ${#integration[@]} == 0 )); then
+  integration=(test/integration/admin.test.ts test/integration/controls-review.test.ts test/integration/reminders.test.ts test/integration/security.test.ts test/integration/smtp-outbox.test.ts test/integration/smtp-settings.test.ts test/integration/smtp-test.test.ts test/integration/whatsapp.test.ts)
+fi
 if (( ${#integration[@]} )); then
   wait_heavy
   run pnpm exec vitest run -c vitest.integration.config.ts --maxWorkers=2 "${integration[@]}"
 fi
-printf '%s\n' '{"summary":"Local lint, typecheck, unit and integration checks passed"}'
+printf '%s\n' '{"summary":"Local lint, typecheck, unit and scoped integration checks passed"}'

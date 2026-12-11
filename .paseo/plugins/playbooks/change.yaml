@@ -57,5 +57,6 @@ steps:
     on: { rejected: end }
   - id: merge
     needs: [merge_gate]
+    when: { steps.merge_gate.outcome: approved }
     script: { run: merge-pr.sh }
     inputs: [pr_url, head_sha, workspace_id]

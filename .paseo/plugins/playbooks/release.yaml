@@ -46,5 +46,6 @@ steps:
     on: { rejected: end }
   - id: merge
     needs: [release_gate]
+    when: { steps.release_gate.outcome: approved }
     script: { run: merge-pr.sh }
     inputs: [pr_url, head_sha]

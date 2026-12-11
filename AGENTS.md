@@ -7,8 +7,9 @@ WHO growth standards. Guardians see only their own children's approved shareable
 - **Parity in progress** (Raul 2026-11-18): design parity is NOT approved yet. CI is back on.
 - Up to two jobs run in parallel on CT 157, each in its own Paseo workspace (worktree + branch).
   Stay inside your job's scope; the other job owns its files.
-- Commit locally as often as you like. **Never `git push` until Raul says OK in the chat**
-  after he reviews your work. CI runs on every push.
+- Agent jobs: commit locally as often as you like. **Never `git push` until Raul says OK in the chat**
+  after he reviews your work. Playbook runs may push and open PRs through `open-pr.sh`;
+  only Raul approves their merge gate. CI runs on every push.
 - `docs/design/DESIGN.md` is the spec. The design-fidelity skill stays suspended: no artboard
   comparisons; Raul reviews by eye in the workspace's Paseo Server Browser.
 - Pending parity items: DESIGN.md «Pendiente de aprobación».
@@ -33,7 +34,8 @@ WHO growth standards. Guardians see only their own children's approved shareable
 - Never bind dev services to `0.0.0.0`.
 
 ## Workflow (one job = one Paseo workspace = one branch)
-1. Work only in your Paseo workspace; its branch starts from `feat/alpha`.
+1. Work only in your Paseo workspace; branches start from `feat/alpha` and use
+   Conventional Branch prefixes: `feature/`, `bugfix/`, `chore/`, `release/`.
 2. UI jobs only: the single dev server for review is the `web` service in `paseo.json`
    (`nuxt dev` with hot reload; it loads `host-dev.env` and
    `/root/.config/app-monitoreo-pediatrico/ui-dev.env`). Start it from Paseo, not by hand. It serves
@@ -42,9 +44,19 @@ WHO growth standards. Guardians see only their own children's approved shareable
    buildable: a broken file shows Raul an error overlay. Non-UI jobs never start a dev server.
 3. Before asking Raul to review: `pnpm lint && pnpm typecheck && pnpm test`, plus the integration
    tests for what you touched (`pnpm exec vitest run -c vitest.integration.config.ts <files>`).
-4. Commit locally. Tell Raul what to look at (path and role). Wait for his OK, then push and open
-   the PR into `feat/alpha`. Never merge into `main`; merging is Raul's decision.
-5. Before pushing, rebase on the latest `origin/feat/alpha` and rerun the checks.
+4. Agent jobs: commit locally, tell Raul what to look at (path and role), and wait for his OK
+   before pushing and opening the PR into `feat/alpha`. Playbook runs use `open-pr.sh` to
+   push and open PRs without that intermediate OK. Merging any PR is Raul's decision.
+5. Before pushing, update against the latest target branch and rerun the checks.
+
+## Playbooks
+- `.paseo/plugins/playbooks/` owns feature, bugfix, chore and release workflows. The hidden
+  `change` playbook builds, checks and reviews before opening a PR; failed checks or review
+  loop back for fixes. Playbook runs push via `open-pr.sh`, wait for GitHub CI, then require
+  Raul's merge gate. Release PRs target `main`; other PRs target `feat/alpha`.
+- Builder agents do not push or merge. A blocked builder reports `blocked` to the manager;
+  the manager resolves it with Raul. A preview uses the managed `web` service, never a
+  second server or the retired production preview stack.
 
 ## Commands
 - `pnpm test` — unit tests · `pnpm test:integration` · `pnpm test:e2e` — Playwright

@@ -17,6 +17,12 @@ function cssValue(name: string) {
 }
 
 describe('clinical shell configuration', () => {
+  it('allows only the Paseo dev domain without pinning HMR away from localhost', () => {
+    expect(nuxtConfig.$development.vite.server.allowedHosts).toContain('.agents-paseo.internal.rsantamaria.xyz')
+    expect(nuxtConfig.$development.vite.server.hmr).toBeUndefined()
+    expect(nuxtConfig.vite?.server?.allowedHosts).toBeUndefined()
+  })
+
   it('does not prerender or publicly cache session and clinical routes', () => {
     for (const path of ['/**', '/api/**']) {
       expect(nuxtConfig.routeRules[path]?.prerender, path).toBe(false)

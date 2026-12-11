@@ -1,0 +1,26 @@
+title: Feature
+inputs:
+  request: { type: string, required: true }
+  plan_approved: { type: enum, values: [yes, no], default: no }
+outputs:
+  pr_url: { type: string, value: "{{ steps.change.outputs.pr_url }}" }
+  preview_url: { type: string, value: "{{ steps.change.outputs.preview_url }}" }
+steps:
+  - id: plan
+    when: { plan_approved: no }
+    role: { name: planner, prompt: "Plan {{ inputs.request }} before implementation." }
+    inputs: [request]
+    outputs: { plan: { type: string } }
+  - id: plan_gate
+    needs: [plan]
+    when: { plan_approved: no }
+    gate:
+      question: "Raul: approve the feature plan before implementation?"
+      choices:
+        approved: { label: Approve plan, comment: optional }
+        rejected: { label: Reject plan, comment: required }
+    on: { rejected: { goto: plan, max_loops: 3 } }
+  - id: change
+    needs: [plan_gate]
+    playbook: { name: change }
+    inputs: { request: ~, branch_prefix: feature }

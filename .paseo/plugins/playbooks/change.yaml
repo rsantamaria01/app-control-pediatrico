@@ -1,0 +1,67 @@
+title: Build and review change
+hidden: true
+description: Shared implementation, local checks, review and guarded PR merge.
+inputs:
+  request: { type: string, required: true }
+  target_branch: { type: string, default: feat/alpha }
+  branch_prefix: { type: enum, values: [feature, bugfix, chore], required: true }
+outputs:
+  pr_url: { type: string }
+  preview_url: { type: string }
+steps:
+  - id: build
+    role:
+      name: builder
+      prompt: "Implement {{ inputs.request }}. Address feedback on repeat passes. Commit locally; never push."
+    inputs: [request]
+    outcomes: [success, blocked, failure]
+    on: { blocked: fail }
+  - id: checks
+    needs: [build]
+    script: { run: checks.sh }
+    inputs: [target_branch]
+    on:
+      failure: { goto: build, max_loops: 3 }
+  - id: review
+    needs: [checks]
+    role: { name: reviewer, prompt: "Review the change for {{ inputs.request }}." }
+    inputs: [request]
+    outcomes: [success, problems, failure]
+    outputs: { findings: { type: string } }
+    on:
+      problems: { goto: build, max_loops: 3 }
+  - id: open_pr
+    needs: [review]
+    script: { run: open-pr.sh }
+    inputs: [target_branch, branch_prefix]
+    outputs: { pr_url: { type: string } }
+  - id: ci
+    needs: [open_pr]
+    script: { run: wait-ci.sh, poll: 30s }
+    inputs: [pr_url]
+    outputs: { head_sha: { type: string } }
+    timeout: 2h
+  - id: preview
+    needs: [ci]
+    script: { run: preview.sh, poll: 30s }
+    inputs: [pr_url]
+    outputs: { preview_url: { type: string }, workspace_id: { type: string } }
+    timeout: 2h
+  - id: merge_gate
+    needs: [preview]
+    gate:
+      question: "Raul: merge {{ steps.open_pr.outputs.pr_url }} after green CI and preview {{ steps.preview.outputs.preview_url }}?"
+      choices:
+        approved: { label: Merge, comment: required }
+        rejected: { label: Do not merge, comment: required }
+    on: { rejected: complete }
+  - id: merge
+    needs: [merge_gate]
+    when: { steps.merge_gate.outcome: approved }
+    script: { run: merge-pr.sh }
+    inputs: [pr_url, head_sha, workspace_id]
+  - id: cleanup_preview
+    needs: [merge_gate, merge]
+    when: { steps.merge_gate.outcome: rejected }
+    script: { run: cleanup-preview.sh }
+    inputs: [workspace_id]

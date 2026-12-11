@@ -1,0 +1,10 @@
+title: Chore
+inputs:
+  request: { type: string, required: true }
+outputs:
+  pr_url: { type: string, value: "{{ steps.change.outputs.pr_url }}" }
+  preview_url: { type: string, value: "{{ steps.change.outputs.preview_url }}" }
+steps:
+  - id: change
+    playbook: { name: change }
+    inputs: { request: ~, branch_prefix: chore }

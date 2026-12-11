@@ -36,7 +36,7 @@ if (cd "$root" && "$scripts/wait-ci.sh") > "$root/ci.out" 2>&1; then echo 'CI pa
 export FAKE_RUNS='[{"databaseId":12,"status":"completed","conclusion":"success","event":"pull_request"}]'
 export FAKE_JOBS='{"jobs":[{"name":"ci","conclusion":"success"},{"name":"ops-smoke","conclusion":"failure"},{"name":"docker-integration","conclusion":"success"},{"name":"alpha-production-checkpoint","conclusion":"success"}]}'
 if (cd "$root" && "$scripts/wait-ci.sh") > "$root/ci.out" 2>&1; then echo 'CI accepted failed job' >&2; exit 1; fi
-export FAKE_JOBS='{"jobs":[{"name":"ci","conclusion":"success"},{"name":"ops-smoke","conclusion":"success"},{"name":"docker-integration","conclusion":"success"},{"name":"alpha-production-checkpoint","conclusion":"success"}]}'
+export FAKE_JOBS='{"jobs":[{"name":"ci (ubuntu-latest, 24)","conclusion":"success"},{"name":"ops-smoke","conclusion":"success"},{"name":"docker-integration","conclusion":"success"},{"name":"alpha-production-checkpoint","conclusion":"success"}]}'
 (cd "$root" && "$scripts/wait-ci.sh") > "$root/ci.out" 2>&1 || { cat "$root/ci.out"; exit 1; }
 [[ $(tail -n 1 "$root/ci.out" | jq -r .outputs.head_sha) == abcdef ]]
 printf '%s\n' 'playbook scripts guard tests passed'

@@ -15,6 +15,6 @@ while IFS= read -r id; do
   [[ $(jq -r .status <<< "$run") == completed ]] || { echo "CI run $id still active"; exit 75; }
   [[ $(jq -r .conclusion <<< "$run") == success ]] || fail "CI run $id did not pass"
   jobs=$(gh run view "$id" --json jobs) || fail "Cannot inspect CI jobs in $id"
-  jq -e --argjson required "$required" '([.jobs[] | select(.conclusion == "success") | .name] | unique) as $passed | all($required[]; . as $job | $passed | index($job) != null)' <<< "$jobs" > /dev/null || fail "Required CI jobs did not all pass in $id"
+  jq -e --argjson required "$required" '([.jobs[] | select(.conclusion == "success") | .name | sub(" \\(.*$"; "")] | unique) as $passed | all($required[]; . as $job | $passed | index($job) != null)' <<< "$jobs" > /dev/null || fail "Required CI jobs did not all pass in $id"
 done <<< "$ids"
 printf '{"summary":"All required GitHub CI jobs passed","outputs":{"head_sha":"%s"}}\n' "$sha"

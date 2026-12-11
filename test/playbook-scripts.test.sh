@@ -16,7 +16,10 @@ SH
 cat > "$root/bin/gh" <<'SH'
 #!/usr/bin/env bash
 if [[ "$1 $2" == 'pr view' ]]; then
-  printf '%s\n' '{"headRefOid":"abcdef","baseRefName":"feat/alpha","state":"OPEN"}'
+  if [[ "$*" == *'--jq .url'* ]]; then exit 1; fi
+  if [[ "$*" == *'--jq .baseRefName'* ]]; then echo feat/alpha; else printf '%s\n' '{"headRefOid":"abcdef","baseRefName":"feat/alpha","state":"OPEN"}'; fi
+elif [[ "$1 $2" == 'pr create' ]]; then
+  printf '%s\n' 'https://github.com/example/test/pull/1'
 elif [[ "$1 $2" == 'run list' ]]; then
   printf '%s\n' "${FAKE_RUNS:-[]}"
 elif [[ "$1 $2" == 'run view' ]]; then
@@ -39,4 +42,6 @@ if (cd "$root" && "$scripts/wait-ci.sh") > "$root/ci.out" 2>&1; then echo 'CI ac
 export FAKE_JOBS='{"jobs":[{"name":"ci (ubuntu-latest, 24)","conclusion":"success"},{"name":"ops-smoke","conclusion":"success"},{"name":"docker-integration","conclusion":"success"},{"name":"alpha-production-checkpoint","conclusion":"success"}]}'
 (cd "$root" && "$scripts/wait-ci.sh") > "$root/ci.out" 2>&1 || { cat "$root/ci.out"; exit 1; }
 [[ $(tail -n 1 "$root/ci.out" | jq -r .outputs.head_sha) == abcdef ]]
+export PLAYBOOK_INPUT_BRANCH_PREFIX=chore
+if (cd "$root" && "$scripts/open-pr.sh") > "$root/pr.out" 2>&1; then echo 'accepted wrong branch name' >&2; exit 1; fi
 printf '%s\n' 'playbook scripts guard tests passed'

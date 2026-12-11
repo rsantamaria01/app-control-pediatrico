@@ -14,6 +14,6 @@ base=$(jq -r .baseRefName <<< "$info")
 gh pr merge "$pr" --merge --match-head-commit "$sha" || fail 'GitHub refused merge'
 if [[ -n "${PLAYBOOK_INPUT_WORKSPACE_ID:-}" ]]; then
   paseo script stop web --workspace "$PLAYBOOK_INPUT_WORKSPACE_ID" || fail 'Merged, but failed to stop preview'
-  paseo workspace archive "$PLAYBOOK_INPUT_WORKSPACE_ID" || fail 'Merged, but failed to archive preview workspace'
+  # The preview may be the run's own workspace; the playbook's on_end policy archives it.
 fi
 printf '%s\n' '{"summary":"PR merged; preview stopped and archived"}'

@@ -29,6 +29,11 @@ run pnpm exec vitest run --maxWorkers=2
 # DB-constrained suites require dedicated disposable databases and run in GitHub CI.
 # Run the integration files changed by this PR only when their dedicated environment is supplied.
 mapfile -t integration < <(printf '%s\n' "$changed" | grep '^test/integration/.*\.test\.ts$' | grep -v 'production-ops.test.ts' || true)
+for file in "${integration[@]}"; do
+  if grep -q 'WHO_TEST_DATABASE_URL\|TEST_DATABASE_URL' "$file"; then
+    [[ -n "${WHO_TEST_DATABASE_URL:-}${TEST_DATABASE_URL:-}" ]] || failure "Dedicated database environment is required for $file"
+  fi
+done
 if (( ${#integration[@]} == 0 )); then
   integration=(test/integration/admin.test.ts test/integration/controls-review.test.ts test/integration/reminders.test.ts test/integration/security.test.ts test/integration/smtp-outbox.test.ts test/integration/smtp-settings.test.ts test/integration/smtp-test.test.ts test/integration/whatsapp.test.ts)
 fi

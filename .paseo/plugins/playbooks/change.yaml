@@ -54,9 +54,14 @@ steps:
       choices:
         approved: { label: Merge, comment: required }
         rejected: { label: Do not merge, comment: required }
-    on: { rejected: end }
+    on: { rejected: complete }
   - id: merge
     needs: [merge_gate]
     when: { steps.merge_gate.outcome: approved }
     script: { run: merge-pr.sh }
     inputs: [pr_url, head_sha, workspace_id]
+  - id: cleanup_preview
+    needs: [merge_gate, merge]
+    when: { steps.merge_gate.outcome: rejected }
+    script: { run: cleanup-preview.sh }
+    inputs: [workspace_id]

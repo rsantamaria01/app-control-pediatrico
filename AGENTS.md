@@ -36,10 +36,10 @@ WHO growth standards. Guardians see only their own children's approved shareable
 ## Workflow (one job = one Paseo workspace = one branch)
 1. Work only in your Paseo workspace; branches start from `feat/alpha` and use
    Conventional Branch prefixes: `feature/`, `bugfix/`, `chore/`, `release/`.
-2. UI jobs only: the single dev server for review is the `web` service in `paseo.json`
+2. UI jobs only: the dev server for review is the `web` service in `paseo.json`
    (`nuxt dev` with hot reload; it loads `host-dev.env` and
    `/root/.config/app-monitoreo-pediatrico/ui-dev.env`). Start it from Paseo, not by hand. It serves
-   the demo DB with role emulation on `http://localhost:3400`. Raul reviews in the workspace's
+   the demo DB with role emulation on Paseo's assigned port/tunnel. Raul reviews in the workspace's
    Server Browser. You cannot drive that browser: verify with tests or `curl`. Keep the worktree
    buildable: a broken file shows Raul an error overlay. Non-UI jobs never start a dev server.
 3. Before asking Raul to review: `pnpm lint && pnpm typecheck && pnpm test`, plus the integration
@@ -55,8 +55,17 @@ WHO growth standards. Guardians see only their own children's approved shareable
   loop back for fixes. Playbook runs push via `open-pr.sh`, wait for GitHub CI, then require
   Raul's merge gate. Release PRs target `main`; other PRs target `feat/alpha`.
 - Builder agents do not push or merge. A blocked builder reports `blocked` to the manager;
-  the manager resolves it with Raul. A preview uses the managed `web` service, never a
-  second server or the retired production preview stack.
+  the manager resolves it with Raul. Plan rejection loops to planning (five rounds);
+  merge rejection loops to building (three rounds) with Raul's comment as feedback, while
+  release rejection ends without a rebuild.
+- Preview runs in a separate Paseo checkout-branch worktree at the CI-approved PR SHA;
+  it reuses or updates that workspace on repeat passes. Its managed `web` service uses
+  Paseo's assigned port and tunnel; merge and run-end cleanup stop it and archive its
+  workspace. Never use the retired production preview stack.
+- Local checks require CI's Node 24 and the `packageManager` pnpm version, fetch the
+  target branch before diffing, and run with `CI=true`. CI is matched by commit SHA.
+- Keep `defaults/main.yaml` (on-end archive/keep-failed, escalation, gate delegation)
+  and Sidekick definitions unchanged; only Raul approves the merge gate.
 
 ## Commands
 - `pnpm test` — unit tests · `pnpm test:integration` · `pnpm test:e2e` — Playwright
@@ -65,7 +74,7 @@ WHO growth standards. Guardians see only their own children's approved shareable
 - `pnpm dev` only through the `paseo.json` `web` service (Workflow step 2).
 
 ## Resource and safety rules (CT 157 ran out of RAM twice)
-- At most one dev server on the host (the UI job's, port 3400). No watch modes.
+- Managed dev servers use separate Paseo-assigned ports; avoid unnecessary concurrent servers on the 12 GB host. No watch modes.
 - One heavy run at a time on the host: before `pnpm build`, Playwright or a Compose checkpoint, check
   `pgrep -fa "nuxt build|playwright|vitest"`; wait if the other job is running one.
   Vitest at most 2 threads; Playwright at most 2 workers.

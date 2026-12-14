@@ -19,8 +19,12 @@ steps:
       choices:
         approved: { label: Approve plan, comment: optional }
         rejected: { label: Reject plan, comment: required }
-    on: { rejected: { goto: plan, max_loops: 3 } }
+    on: { rejected: { goto: plan, max_loops: 5 } }
   - id: change
     needs: [plan_gate]
     playbook: { name: change }
     inputs: { request: ~, branch_prefix: feature }
+after:
+  - id: cleanup_preview
+    script: { run: cleanup-preview.sh }
+    inputs: { workspace_id: "{{ steps.change.outputs.workspace_id }}" }

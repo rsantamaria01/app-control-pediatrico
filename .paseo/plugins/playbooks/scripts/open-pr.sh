@@ -13,7 +13,9 @@ else
   [[ "$source_branch" == playbooks/* && -n "${PLAYBOOK_RUN_ID:-}" ]] || fail 'Expected an isolated Paseo run'
   branch="$prefix/${PLAYBOOK_RUN_ID//[^a-zA-Z0-9-]/-}"
 fi
-[[ -z $(git status --porcelain) ]] || fail 'Commit all changes before opening a PR'
+if git status --porcelain --untracked-files=all | grep -qvFx '?? .nuxtrc'; then
+  fail 'Commit changes before opening a PR (only generated .nuxtrc may remain untracked)'
+fi
 git fetch origin "$base" || fail 'Cannot fetch target branch'
 git merge-base --is-ancestor "origin/$base" HEAD || fail "Branch is behind origin/$base; rebase and rerun checks"
 git push -u origin "HEAD:refs/heads/$branch" || fail 'Push failed'
@@ -22,13 +24,8 @@ if [[ -z "$pr" ]]; then
   pr=$(gh pr create --draft --base "$base" --head "$branch" --title "$(git log -1 --pretty=%s)" --body "$(cat <<EOF
 Playbook run ${PLAYBOOK_RUN_ID:-unknown}. Review and merge only after CI and Raul's approval.
 
-Playbook standard (chore scope):
-1. Merge rejection returns to build; release hold still ends — .paseo/plugins/playbooks/change.yaml, release.yaml (unchanged).
-2. Plan rejection retries five times — .paseo/plugins/playbooks/feature.yaml.
-3. Isolated, CI-pinned preview and run-end cleanup — .paseo/plugins/playbooks/scripts/preview.sh, merge-pr.sh, cleanup-preview.sh, change.yaml, feature.yaml, bugfix.yaml, chore.yaml, paseo.json.
-4. Node 24 and packageManager pnpm parity, fresh base diff and commit-specific CI — .paseo/plugins/playbooks/scripts/checks.sh, wait-ci.sh (unchanged).
-5. Preserve defaults and Sidekick — .paseo/plugins/playbooks/defaults/main.yaml and sidekick/ (unchanged).
-6. Document the rules — AGENTS.md.
+Changes against ${base}:
+$(git log --format='- %B' "origin/$base..HEAD")
 EOF
 )") || fail 'Could not create draft PR'
 fi

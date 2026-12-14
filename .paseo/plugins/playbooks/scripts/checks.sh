@@ -15,6 +15,10 @@ set -a
 source /root/.config/app-monitoreo-pediatrico/host-dev.env
 set +a
 export CI=true
+[[ $(node -p 'process.versions.node.split(".")[0]') == 24 ]] || failure "Node 24 required by CI; found $(node --version)"
+expected_pnpm=$(node -p 'require("./package.json").packageManager')
+[[ "$expected_pnpm" == pnpm@* ]] || failure "Expected packageManager to pin pnpm; found $expected_pnpm"
+[[ $(pnpm --version) == "${expected_pnpm#pnpm@}" ]] || failure "CI uses $expected_pnpm; host has pnpm $(pnpm --version)"
 base=${PLAYBOOK_INPUT_TARGET_BRANCH:-feat/alpha}
 case "$base" in feat/alpha|main) ;; *) failure "Unsupported base branch: $base" ;; esac
 run git fetch origin "$base"

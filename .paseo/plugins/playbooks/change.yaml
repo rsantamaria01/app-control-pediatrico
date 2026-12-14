@@ -8,6 +8,7 @@ inputs:
 outputs:
   pr_url: { type: string }
   preview_url: { type: string }
+  workspace_id: { type: string }
 steps:
   - id: build
     role:
@@ -44,7 +45,7 @@ steps:
   - id: preview
     needs: [ci]
     script: { run: preview.sh, poll: 30s }
-    inputs: [pr_url]
+    inputs: [pr_url, head_sha]
     outputs: { preview_url: { type: string }, workspace_id: { type: string } }
     timeout: 2h
   - id: merge_gate
@@ -54,14 +55,9 @@ steps:
       choices:
         approved: { label: Merge, comment: required }
         rejected: { label: Do not merge, comment: required }
-    on: { rejected: complete }
+    on: { rejected: { goto: build, max_loops: 3 } }
   - id: merge
     needs: [merge_gate]
     when: { steps.merge_gate.outcome: approved }
     script: { run: merge-pr.sh }
     inputs: [pr_url, head_sha, workspace_id]
-  - id: cleanup_preview
-    needs: [merge_gate, merge]
-    when: { steps.merge_gate.outcome: rejected }
-    script: { run: cleanup-preview.sh }
-    inputs: [workspace_id]

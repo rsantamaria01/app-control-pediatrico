@@ -8,3 +8,8 @@ steps:
   - id: change
     playbook: { name: change }
     inputs: { request: ~, branch_prefix: chore }
+after:
+  - id: cleanup_preview
+    auto: { on_canceled: true }
+    script: { run: cleanup-preview.sh }
+    inputs: { workspace_id: "{{ steps.change.outputs.workspace_id }}" }

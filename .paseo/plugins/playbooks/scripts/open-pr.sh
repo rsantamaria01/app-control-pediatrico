@@ -13,13 +13,21 @@ else
   [[ "$source_branch" == playbooks/* && -n "${PLAYBOOK_RUN_ID:-}" ]] || fail 'Expected an isolated Paseo run'
   branch="$prefix/${PLAYBOOK_RUN_ID//[^a-zA-Z0-9-]/-}"
 fi
-[[ -z $(git status --porcelain) ]] || fail 'Commit all changes before opening a PR'
+if git status --porcelain --untracked-files=all | grep -qvFx '?? .nuxtrc'; then
+  fail 'Commit changes before opening a PR (only generated .nuxtrc may remain untracked)'
+fi
 git fetch origin "$base" || fail 'Cannot fetch target branch'
 git merge-base --is-ancestor "origin/$base" HEAD || fail "Branch is behind origin/$base; rebase and rerun checks"
 git push -u origin "HEAD:refs/heads/$branch" || fail 'Push failed'
 pr=$(gh pr view "$branch" --json url,baseRefName --jq .url 2>/dev/null || true)
 if [[ -z "$pr" ]]; then
-  pr=$(gh pr create --draft --base "$base" --head "$branch" --title "$(git log -1 --pretty=%s)" --body "Playbook run ${PLAYBOOK_RUN_ID:-unknown}. Review and merge only after CI and Raul's approval.") || fail 'Could not create draft PR'
+  pr=$(gh pr create --draft --base "$base" --head "$branch" --title "$(git log -1 --pretty=%s)" --body "$(cat <<EOF
+Playbook run ${PLAYBOOK_RUN_ID:-unknown}. Review and merge only after CI and Raul's approval.
+
+Changes against ${base}:
+$(git log --format='- %B' "origin/$base..HEAD")
+EOF
+)") || fail 'Could not create draft PR'
 fi
 actual=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) || fail 'Cannot verify PR base'
 [[ "$actual" == "$base" ]] || fail "PR targets $actual instead of $base"

@@ -59,9 +59,10 @@ WHO growth standards. Guardians see only their own children's approved shareable
   merge rejection loops to building (three rounds) with Raul's comment as feedback, while
   release rejection ends without a rebuild.
 - Preview runs in a separate Paseo checkout-branch worktree at the CI-approved PR SHA;
-  it reuses or updates that workspace on repeat passes. Its managed `web` service uses
-  Paseo's assigned port and tunnel; merge and run-end cleanup stop it and archive its
-  workspace. Never use the retired production preview stack.
+  it reuses or updates that workspace on repeat passes by run-owned ID (never by title),
+  verifying repository and branch before touching it. Its managed `web` service uses
+  Paseo's assigned port and tunnel; startup failure, merge and run-end cleanup stop it
+  and archive its workspace. Never use the retired production preview stack.
 - Local checks require CI's Node 24 and the `packageManager` pnpm version, fetch the
   target branch before diffing, and run with `CI=true`. CI is matched by commit SHA.
 - Keep `defaults/main.yaml` (on-end archive/keep-failed, escalation, gate delegation)

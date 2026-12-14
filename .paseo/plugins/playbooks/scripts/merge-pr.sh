@@ -12,8 +12,5 @@ base=$(jq -r .baseRefName <<< "$info")
 [[ $(jq -r .isDraft <<< "$info") == false ]] || fail 'Raul must mark the PR ready before merge'
 "$(dirname "$0")/wait-ci.sh" || fail 'CI is no longer green for this head'
 gh pr merge "$pr" --merge --match-head-commit "$sha" || fail 'GitHub refused merge'
-if [[ -n "${PLAYBOOK_INPUT_WORKSPACE_ID:-}" ]]; then
-  paseo script stop web --workspace "$PLAYBOOK_INPUT_WORKSPACE_ID" || fail 'Merged, but failed to stop preview'
-  paseo workspace archive "$PLAYBOOK_INPUT_WORKSPACE_ID" || fail 'Merged, but failed to archive preview'
-fi
+"$(dirname "$0")/cleanup-preview.sh" || fail 'Merged, but failed to clean up preview'
 printf '%s\n' '{"summary":"PR merged; preview stopped and archived"}'

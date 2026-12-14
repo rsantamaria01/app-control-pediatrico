@@ -30,6 +30,15 @@ head=$(git -C "$cwd" rev-parse HEAD)
 current_branch=$(git -C "$cwd" symbolic-ref -q --short HEAD || true)
 [[ "$current_branch" == "$branch" || ( "$head" == "$(jq -r '.sha // empty' <<< "$saved")" && -z "$current_branch" ) ]] || { echo 'Preview branch or pinned commit mismatch' >&2; exit 1; }
 paseo script stop web --workspace "$id"
+# Nuxt generates this untracked local setting; never remove a tracked or symlinked file.
+if [[ -f "$cwd/.nuxtrc" && ! -L "$cwd/.nuxtrc" ]] && [[ $(git -C "$cwd" ls-files --others --exclude-standard -- .nuxtrc) == .nuxtrc ]]; then
+  rm -- "$cwd/.nuxtrc"
+fi
+if [[ -f "$cwd/node_modules/.modules.yaml" && ! -L "$cwd/node_modules" ]] && git -C "$cwd" check-ignore -q -- node_modules && [[ -z $(git -C "$cwd" ls-files -- node_modules) ]]; then
+  rm -rf -- "$cwd/node_modules"
+fi
 paseo workspace archive "$id"
+remaining=$(paseo workspace ls --background --json)
+[[ -z $(jq -r --arg id "$id" '.[] | select(.workspaceId == $id) | .workspaceId' <<< "$remaining") ]] || { echo 'Preview workspace remains active after archive' >&2; exit 1; }
 rm -f -- "$record"
 printf '%s\n' '{"summary":"Preview stopped and archived"}'

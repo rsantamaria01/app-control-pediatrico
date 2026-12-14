@@ -4,5 +4,5 @@ permissions: { on_request: escalate }
 isolation: { mode: worktree, submodules: all, base: feat/alpha }
 workspace: { archive: on_end, keep_failed: true }
 timeout: 2h
-# The Sidekick may record a gate answer that Raul gives it in its chat (resume_gate); see sidekick/instructions.md.
+# The Project Playbooks Manager may record a gate answer that Raul gives it in its chat (resume_gate); see project_manager/instructions.md.
 gates: { on_behalf: allow }

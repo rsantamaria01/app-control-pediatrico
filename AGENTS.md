@@ -43,8 +43,9 @@ WHO growth standards. Guardians see only their own children's approved shareable
    the demo DB with role emulation on Paseo's assigned port/tunnel. Raul reviews in the workspace's
    Server Browser. You cannot drive that browser: verify with tests or `curl`. Keep the worktree
    buildable: a broken file shows Raul an error overlay. Non-UI jobs never start a dev server.
-3. Before asking Raul to review: `pnpm lint && pnpm typecheck && pnpm test`, plus the integration
+3. Agent jobs, before asking Raul to review: `pnpm lint && pnpm typecheck && pnpm test`, plus the integration
    tests for what you touched (`pnpm exec vitest run -c vitest.integration.config.ts <files>`).
+   Playbook runs run only the tests for what they changed; GitHub CI runs the full suite.
 4. Agent jobs: commit locally, tell Raul what to look at (path and role), and wait for his OK
    before pushing and opening the PR into `feat/alpha`. Playbook runs use `open-pr.sh` to
    push and open PRs without that intermediate OK. Merging an agent job's PR is Raul's decision;
@@ -61,7 +62,7 @@ WHO growth standards. Guardians see only their own children's approved shareable
 - Implementer agents do not push or merge. A blocked agent reports `blocked`; Raul answers at
   the gate. Plan rejection loops to planning (five rounds); `ui_gate` rejection loops to
   implement (three rounds) with Raul's comment as feedback.
-- `ui_gate` starts the run's own workspace `web` service (`ui-preview.sh`, Paseo port and
+- `ui_gate` serves the run's current commit from its own workspace `web` service (`ui-preview.sh`, Paseo port and
   tunnel) before any PR; the run's workspace is archived when it ends. Never use the retired
   production preview stack.
 - Every run updates the docs it made untrue (`docs`) and the OKF bundle in `knowledge/`
@@ -92,7 +93,7 @@ WHO growth standards. Guardians see only their own children's approved shareable
   `pediatrico_design_000000000000_test` (used by the UI dev server), or any database you did not
   create in the current job.
 - Never run `git worktree prune`: other worktrees are registered with devcontainer paths.
-- Never commit `.nuxtrc`, `.env` or anything under `.worktrees/`.
+- Never commit `.nuxtrc` (gitignored: `nuxt dev` generates it), `.env` or anything under `.worktrees/`.
 
 ## Specs and policies
 - Spec: `docs/superpowers/specs/2026-11-12-first-release-design.md`; plan

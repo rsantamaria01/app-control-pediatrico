@@ -22,7 +22,7 @@ git push -u origin "HEAD:refs/heads/$branch" || fail 'Push failed'
 pr=$(gh pr view "$branch" --json url,baseRefName --jq .url 2>/dev/null || true)
 if [[ -z "$pr" ]]; then
   pr=$(gh pr create --draft --base "$base" --head "$branch" --title "$(git log -1 --pretty=%s)" --body "$(cat <<EOF
-Playbook run ${PLAYBOOK_RUN_ID:-unknown}. Review and merge only after CI and Raul's approval.
+Playbook run ${PLAYBOOK_RUN_ID:-unknown}. Merges automatically once GitHub CI passes on this head; UI changes passed Raul's ui_gate first.
 
 Changes against ${base}:
 $(git log --format='- %B' "origin/$base..HEAD")

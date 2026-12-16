@@ -13,8 +13,8 @@ required='["ci","ops-smoke","docker-integration","alpha-production-checkpoint"]'
 while IFS= read -r id; do
   run=$(jq --argjson id "$id" '.[] | select(.databaseId == $id)' <<< "$runs")
   [[ $(jq -r .status <<< "$run") == completed ]] || { echo "CI run $id still active"; exit 75; }
-  [[ $(jq -r .conclusion <<< "$run") == success ]] || fail "CI run $id did not pass"
+  [[ $(jq -r .conclusion <<< "$run") == success ]] || fail "$(bash "$(dirname "$0")/ci-failure.sh" "$(jq -r .baseRefName <<< "$info")" "$id")"
   jobs=$(gh run view "$id" --json jobs) || fail "Cannot inspect CI jobs in $id"
-  jq -e --argjson required "$required" '([.jobs[] | select(.conclusion == "success") | .name | sub(" \\(.*$"; "")] | unique) as $passed | all($required[]; . as $job | $passed | index($job) != null)' <<< "$jobs" > /dev/null || fail "Required CI jobs did not all pass in $id"
+  jq -e --argjson required "$required" '([.jobs[] | select(.conclusion == "success") | .name | sub(" \\(.*$"; "")] | unique) as $passed | all($required[]; . as $job | $passed | index($job) != null)' <<< "$jobs" > /dev/null || fail "Required CI jobs did not all pass. $(bash "$(dirname "$0")/ci-failure.sh" "$(jq -r .baseRefName <<< "$info")" "$id")"
 done <<< "$ids"
 printf '{"summary":"All required GitHub CI jobs passed","outputs":{"head_sha":"%s"}}\n' "$sha"

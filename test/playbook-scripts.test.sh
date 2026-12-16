@@ -85,10 +85,6 @@ chmod +x "$root/bin"/*
 export PATH="$root/bin:$PATH"
 export PLAYBOOK_INPUT_TARGET_BRANCH=feat/alpha PLAYBOOK_INPUT_PR_URL=https://github.com/example/test/pull/1
 export PLAYBOOK_INPUT_HEAD_SHA=abcdef PLAYBOOK_RUN_ID=test
-export FAIL_LINT=1
-if (cd "$root" && "$scripts/checks.sh") > "$root/checks.out" 2>&1; then echo 'checks accepted broken lint' >&2; exit 1; fi
-[[ $(tail -n 1 "$root/checks.out" | jq -r .summary) == *lint* ]]
-unset FAIL_LINT
 export FAKE_RUNS='[]'
 if (cd "$root" && "$scripts/wait-ci.sh") > "$root/ci.out" 2>&1; then echo 'CI passed without runs' >&2; exit 1; else [[ $? == 75 ]]; fi
 export FAKE_RUNS='[{"databaseId":12,"status":"completed","conclusion":"success","event":"pull_request"}]'
@@ -100,20 +96,4 @@ export FAKE_JOBS='{"jobs":[{"name":"ci (ubuntu-latest, 24)","conclusion":"succes
 export PLAYBOOK_INPUT_BRANCH_PREFIX=chore
 if (cd "$root" && "$scripts/open-pr.sh") > "$root/pr.out" 2>&1; then echo 'accepted wrong branch name' >&2; exit 1; fi
 export FAKE_BRANCH=chore/test
-# Preview creates its own workspace; a failed archive retains the ownership record for retry.
-(cd "$root" && "$scripts/preview.sh") > "$root/preview.out" 2>&1 || { cat "$root/preview.out"; exit 1; }
-[[ -f "$root/preview-record.json" && -f "$TEST_CWD/.nuxtrc" ]]
-export PLAYBOOK_INPUT_WORKSPACE_ID=another-workspace
-if (cd "$root" && "$scripts/cleanup-preview.sh") > "$root/cleanup.out" 2>&1; then echo 'cleaned up another workspace' >&2; exit 1; fi
-[[ -f "$root/preview-record.json" && -f "$TEST_CWD/.nuxtrc" && $(cat "$root/workspace") == present ]]
-unset PLAYBOOK_INPUT_WORKSPACE_ID
-export FAIL_ARCHIVE=1
-if (cd "$root" && "$scripts/cleanup-preview.sh") > "$root/cleanup.out" 2>&1; then echo 'accepted failed archive' >&2; exit 1; fi
-[[ -f "$root/preview-record.json" && ! -e "$TEST_CWD/.nuxtrc" ]]
-unset FAIL_ARCHIVE
-(cd "$root" && "$scripts/cleanup-preview.sh") > "$root/cleanup.out" 2>&1 || { cat "$root/cleanup.out"; exit 1; }
-[[ ! -f "$root/preview-record.json" && $(cat "$root/workspace") == archived ]]
-# A later retry recreates the preview without reusing the archived workspace ID.
-(cd "$root" && "$scripts/preview.sh") > "$root/preview.out" 2>&1 || { cat "$root/preview.out"; exit 1; }
-[[ -f "$root/preview-record.json" && -f "$TEST_CWD/.nuxtrc" && $(cat "$root/workspace") == present ]]
 printf '%s\n' 'playbook scripts guard tests passed'

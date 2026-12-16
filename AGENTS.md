@@ -9,7 +9,8 @@ WHO growth standards. Guardians see only their own children's approved shareable
   Stay inside your job's scope; the other job owns its files.
 - Agent jobs: commit locally as often as you like. **Never `git push` until Raul says OK in the chat**
   after he reviews your work. Playbook runs may push and open PRs through `open-pr.sh`;
-  only Raul approves their merge gate. CI runs on every push.
+  they merge by themselves once GitHub CI passes (Raul 2026-12-16); UI changes first pass his
+  `ui_gate`. CI runs on every push.
 - `docs/design/DESIGN.md` is the spec. The design-fidelity skill stays suspended: no artboard
   comparisons; Raul reviews by eye in the workspace's Paseo Server Browser.
 - Pending parity items: DESIGN.md «Pendiente de aprobación».
@@ -46,30 +47,31 @@ WHO growth standards. Guardians see only their own children's approved shareable
    tests for what you touched (`pnpm exec vitest run -c vitest.integration.config.ts <files>`).
 4. Agent jobs: commit locally, tell Raul what to look at (path and role), and wait for his OK
    before pushing and opening the PR into `feat/alpha`. Playbook runs use `open-pr.sh` to
-   push and open PRs without that intermediate OK. Merging any PR is Raul's decision.
+   push and open PRs without that intermediate OK. Merging an agent job's PR is Raul's decision;
+   playbook runs merge on green CI.
 5. Before pushing, update against the latest target branch and rerun the checks.
 
 ## Playbooks
-- `.paseo/plugins/playbooks/` owns feature, bugfix, chore and release workflows. The hidden
-  `change` playbook builds, checks and reviews before opening a PR; failed checks or review
-  loop back for fixes. Playbook runs push via `open-pr.sh`, wait for GitHub CI, then require
-  Raul's merge gate. Release PRs target `main`; other PRs target `feat/alpha`.
-- Builder agents do not push or merge. A blocked builder reports `blocked` to the manager;
-  the manager resolves it with Raul. Plan rejection loops to planning (five rounds);
-  merge rejection loops to building (three rounds) with Raul's comment as feedback, while
-  release rejection ends without a rebuild.
-- Preview runs in a separate Paseo checkout-branch worktree at the CI-approved PR SHA;
-  it reuses or updates that workspace on repeat passes by run-owned ID (never by title),
-  verifying repository and branch before touching it. Its managed `web` service uses
-  Paseo's assigned port and tunnel; startup failure, merge and run-end cleanup stop it
-  and archive its workspace (also on cancellation); a resumed run can recreate it after archival.
-  Never use the retired production preview stack.
+- `.paseo/plugins/playbooks/` owns feature, bugfix, chore and release workflows (v2, 2026-12-16):
+  evidence → [plan + gate | reproduce] → implement ⇄ review → `ui_gate` (`ui: yes`) → docs →
+  record → PR → GitHub CI → merge. GitHub CI is the only full suite: no local checks step, and
+  agents run only the tests for what they changed. A red CI loops back to implement with the
+  failed-job log (`/root/scratch/ci-logs/<run>/`). Release PRs target `main`, then `main` is
+  synced into `feat/alpha`; other PRs target `feat/alpha`.
+- Implementer agents do not push or merge. A blocked agent reports `blocked`; Raul answers at
+  the gate. Plan rejection loops to planning (five rounds); `ui_gate` rejection loops to
+  implement (three rounds) with Raul's comment as feedback.
+- `ui_gate` starts the run's own workspace `web` service (`ui-preview.sh`, Paseo port and
+  tunnel) before any PR; the run's workspace is archived when it ends. Never use the retired
+  production preview stack.
+- Every run updates the docs it made untrue (`docs`) and the OKF bundle in `knowledge/`
+  (`record`) in the same PR.
 - `open-pr.sh` requires a clean checkout except for the generated, untracked `.nuxtrc`;
   its PR body summarizes this run's commits, not a shared change list.
-- Local checks require CI's Node 24 and the `packageManager` pnpm version, fetch the
-  target branch before diffing, and run with `CI=true`. CI is matched by commit SHA.
+- CI is matched by commit SHA; `wait-ci.sh` requires the jobs ci, ops-smoke,
+  docker-integration and alpha-production-checkpoint.
 - Keep `defaults/main.yaml` (on-end archive/keep-failed, escalation, gate delegation)
-  and Sidekick definitions unchanged; only Raul approves the merge gate.
+  and the Project Playbooks Manager definitions unchanged.
 
 ## Commands
 - `pnpm test` — unit tests · `pnpm test:integration` · `pnpm test:e2e` — Playwright
@@ -104,7 +106,8 @@ WHO growth standards. Guardians see only their own children's approved shareable
   entry, never copy third-party prose, never invent clinical or legal wording.
 - PR gates: lint, typecheck, unit, integration (including Docker-only), Playwright, build. CI jobs:
   ci, ops-smoke, docker-integration, alpha-production-checkpoint (extend the checkpoint journey
-  with each slice's main flow). Any PR into `main` needs full gates, green CI and Raul's approval.
+  with each slice's main flow). Any PR into `main` needs full gates and green CI; release runs
+  merge it automatically (Raul 2026-12-16).
 - Run any new seed or migration once against a test DB before committing it.
 
 ## Domain rules (non-negotiable)

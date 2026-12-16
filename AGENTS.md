@@ -70,7 +70,7 @@ WHO growth standards. Guardians see only their own children's approved shareable
   its PR body summarizes this run's commits, not a shared change list.
 - CI is matched by commit SHA; `wait-ci.sh` requires the jobs ci, ops-smoke,
   docker-integration and alpha-production-checkpoint.
-- Keep `defaults/main.yaml` (on-end archive/keep-failed, escalation, gate delegation)
+- Keep `defaults/main.yaml` (on-end archive/keep-failed, `on_request: authorize` (full agent autonomy, Raul 2026-12-16), gate delegation)
   and the Project Playbooks Manager definitions unchanged.
 
 ## Commands
